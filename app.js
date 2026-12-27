@@ -35,17 +35,26 @@ const price=s=>PX[s]||PR[SP[s][0]];
 const PET='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><g transform="translate(10 10)"><g fill="#7d4cc4"><circle cy="-5" r="4"/><circle cx="4.800" cy="-1.500" r="4"/><circle cx="3" cy="4" r="4"/><circle cx="-3" cy="4" r="4"/><circle cx="-4.800" cy="-1.500" r="4"/></g><circle r="2.800" fill="#fff"/></g></svg>';
 const pr=n=>`<span class="pr">${PET}${n}<span style="position:absolute;clip-path:inset(50%)"> pétalos</span></span>`;
 // ── Estado (gárdase neste móbil)
+// Calendario: a semana 1 empeza o luns S.start; S.days = día (0 luns … 6 domingo) de Superior, Inferior e Completo
+const DN=['luns','martes','mércores','xoves','venres','sábado','domingo'],MN='xan feb mar abr maio xuño xul ago set out nov dec'.split(' ');
+const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const today=()=>iso(new Date()),dw=d=>(d.getDay()+6)%7,mon=d=>add(d,-dw(d)),dm=d=>d.getDate()+' '+MN[d.getMonth()];
+const luns0=()=>{const n=new Date();return iso(dw(n)?add(mon(n),7):n)}; // hoxe se é luns; se non, o seguinte
 const KEY='xardin-v1';let store=true;
-const fresh=()=>({v:1,name:'O meu xardín',pts:15,earn:0,season:1,tab:'S',week:1,log:{},ses:{},steps:{},goal:4000,items:[{id:'i1',s:'lila',c:0,x:1120,y:600,k:1,f:0,w:-9}],inv:[],got:{lila:1},gifts:[],n:1,sky:'auto'});
+const fresh=()=>({v:1,name:'O meu xardín',pts:15,earn:0,season:1,tab:'S',week:1,log:{},ses:{},steps:{},goal:4000,items:[{id:'i1',s:'lila',c:0,x:1120,y:600,k:1,f:0,w:-9}],inv:[],got:{lila:1},gifts:[],n:1,sky:'auto',place:'ria',start:luns0(),days:[0,2,4]});
 let S=fresh();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)S=Object.assign(fresh(),j)}catch(e){store=false}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){store=false}};
-let view='xardin',sel=null,pop=null,open=null,cat='flor',visit=null,T=null,scrolled=false,ac=null;
+let view='xardin',sel=null,pop=null,open=null,cat='flor',visit=null,ses=null,T=null,scrolled=false,ac=null;
 const key=(t,w,i)=>[S.season,t,w,i].join('.');
 const exDone=(t,w,i)=>!!S.log[key(t,w,i)]?.p;
 const cnt=(t,w)=>EX[t].filter((_,i)=>exDone(t,w,i)).length;
 const nSes=()=>Object.keys(S.ses).length;
-const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+const dateOf=(w,d)=>add(day(S.start),(w-1)*7+d);
+const sesOn=(t,w)=>S.ses[[S.season,t,w].join('.')];
 const next=()=>{for(let w=1;w<=8;w++)for(const t in TAB)if(cnt(t,w)<5)return{t,w};return null};
+// Se quedou unha semana a medias, móvese á semana de hoxe para que as datas cadren
+const align=()=>{const n=next();if(!n)return;const m=mon(new Date());if(dateOf(n.w,0)<m){S.start=iso(add(m,-(n.w-1)*7));save()}};
 const mode=()=>{if(S.sky!=='auto')return S.sky;const h=new Date().getHours();return h>=8&&h<18?'dia':h>=18&&h<21||h===7?'solpor':'noite'};
 const grow=i=>SP[i.s][0]==='arbore'?Math.min(1,.64+.12*Math.max(0,nSes()-(i.w??-9))):1;
 const drawn=l=>l.map(i=>({...i,g:i.g??grow(i)}));
@@ -56,7 +65,7 @@ const earn=(n)=>{S.pts+=n;S.earn+=n};
 // ── Xardín
 function garden(keep=true){
  const p=$('#pan'),x=p.scrollLeft,l=visit?visit.items:drawn(S.items),m=visit?visit.m||'dia':mode();
- p.innerHTML=svgOf(l,{mode:m,live:!visit,sel,pop,vis:true,attr:`role="group" aria-label="Xardín con ${l.length} plantas e adornos"`});pop=null;
+ p.innerHTML=svgOf(l,{mode:m,lugar:visit?visit.l:S.place,live:!visit,sel,pop,vis:true,attr:`role="group" aria-label="Xardín con ${l.length} plantas e adornos"`});pop=null;
  $('#xardin').classList.toggle('night',m==='noite');
  if(!scrolled&&p.clientWidth){p.scrollLeft=(p.scrollWidth-p.clientWidth)*.55;scrolled=true}else if(keep)p.scrollLeft=x;
  $('#gname').textContent=visit?visit.name:S.name;
@@ -69,8 +78,8 @@ function foot(){
  if(visit){f.innerHTML=`<div class="card row"><h2 class="g">${visit.demo?'Así pode quedar o teu':'Que bonito!'}</h2><button class="b" data-a="home">Volver ao meu</button></div>`;return}
  const it=S.items.find(i=>i.id===sel);
  if(it){f.innerHTML=`<div class="card"><h2>${SP[it.s][1]}</h2><p>Arrástraa ou toca onde a queres.</p>${it.de?`<p class="nt" style="margin-top:8px">${esc(it.de)}</p>`:''}<div class="tools"><button data-a="k-">Menor</button><button data-a="k+">Maior</button><button data-a="fl">Virar</button><button data-a="inv">Á cesta</button><button class="ok" data-a="ok">Listo</button></div></div>`;return}
- const n=next(),c=n&&cnt(n.t,n.w);
- f.innerHTML=`<div class="card row" style="flex-wrap:nowrap"><div class="g"><h2>${n?`${TAB[n.t]}, semana ${n.w}`:'Rutina completa!'}</h2><p style="line-height:1.25">${n?`${c} de 5 exercicios`:'Oito semanas. Parabéns!'}</p></div><button class="b" data-a="${n?'go':'axustes'}">${n?(c?'Seguir':'Empezar'):'Nova tempada'}</button></div>`;
+ const n=next(),c=n&&cnt(n.t,n.w),d=n&&dateOf(n.w,S.days[Object.keys(TAB).indexOf(n.t)]),q=n&&(iso(d)===today()?'Hoxe toca':d<new Date()?'Pendente':DN[dw(d)][0].toUpperCase()+DN[dw(d)].slice(1)+' '+dm(d));
+ f.innerHTML=`<div class="card row" style="flex-wrap:nowrap"><div class="g"><p style="line-height:1.25">${n?q:'Oito semanas. Parabéns!'}</p><h2>${n?TAB[n.t]:'Rutina completa!'}</h2>${n?`<p style="line-height:1.25">Semana ${n.w}, ${c} de 5</p>`:''}</div><button class="b" data-a="${n?'go':'axustes'}">${n?(c?'Seguir':'Empezar'):'Nova tempada'}</button></div>`;
 }
 const svg=()=>$('#pan svg'),pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg().getScreenCTM().inverse());return{x:Math.max(40,Math.min(WD-40,p.x)),y:Math.max(450,Math.min(940,p.y))}};
 function moveTo(it,p){it.x=Math.round(p.x);it.y=Math.round(p.y);const g=svg().querySelector('.sel');g?.setAttribute('transform',`translate(${it.x} ${it.y}) scale(${dep(it.y)*it.k*grow(it)})`)}
@@ -88,21 +97,33 @@ function spot(){const p=$('#pan'),r=p.scrollWidth/WD||1,a=p.scrollLeft/r+70,b=(p
 function plant(id){const i=S.inv.findIndex(v=>v.id===id);if(i<0)return;const[v]=S.inv.splice(i,1);show('xardin');const it={...v,...spot(),k:v.k||1,f:v.f||0,w:v.w??nSes()};S.items.push(it);sel=pop=it.id;save();close();garden()}
 // ── Adestrar
 const last=(ek)=>{let b=null;for(const k in S.log){const[,t,w,i]=k.split('.'),l=S.log[k];if(EX[t]?.[i]?.[0]===ek&&l.p&&(!b||l.at>b.at))b=l}return b};
-const dia=t=>{const d=new Date(t);return d.getDate()+' '+'xan feb mar abr maio xuño xul ago set out nov dec'.split(' ')[d.getMonth()]};
+const dia=t=>dm(new Date(t));
 const kgs=v=>String(v).replace('.',',');
 const hist=(ek,no)=>Object.entries(S.log).filter(([k,l])=>{const[,t,,i]=k.split('.');return k!==no&&l.p&&EX[t]?.[i]?.[0]===ek}).map(e=>e[1]).sort((x,y)=>y.at-x.at).slice(0,4);
 const range=r=>{const n=r.match(/\d+/g).map(Number);return{lo:n[0],hi:n[1]||n[0]}};
 function sets(t,w,i){const k=key(t,w,i),c=wkOf(t,i,w),L=last(EX[t][i][0]);if(!S.log[k])return Array.from({length:c.s},(_,j)=>({k:L?.s[Math.min(j,L.s.length-1)]?.k??0,r:range(c.re).lo,d:0}));return S.log[k].s}
 function touch(t,w,i){const k=key(t,w,i);return S.log[k]??=({s:sets(t,w,i),at:Date.now()})}
 const CK='<svg viewBox="0 0 24 24" fill="none" stroke="#5b2fa3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg>';
-function train(){
- const t=S.tab,w=S.week,st=S.steps[today()]||{n:'',ok:0},rest=Object.values(S.ses).some(d=>d===today());
- $('#adestrar').innerHTML=`<div class="in"><h1>Adestrar</h1><div class="seg">${Object.keys(TAB).map(k=>`<button data-tab="${k}" aria-pressed="${k===t}">${TAB[k]}<small>${cnt(k,w)===5?'Feito':cnt(k,w)+' de 5'}</small></button>`).join('')}</div>
- <div class="wk"><button data-a="w-" aria-label="Semana anterior" ${w<2?'disabled':''}>‹</button><h2>Semana ${w} de 8</h2><button data-a="w+" aria-label="Semana seguinte" ${w>7?'disabled':''}>›</button></div>
- ${rest?'<p class="nt">Hoxe xa adestraches. Mañá toca descansar: cun paseo chega.</p>':''}
- ${EX[t].map((e,i)=>exCard(t,w,i)).join('')}
+function train(){ses?session():week();anim()}
+function week(){
+ const w=S.week,td=today(),ks=Object.keys(TAB),dn=ks.filter(t=>cnt(t,w)===5).length,st=S.steps[td]||{n:''},a0=dateOf(w,0);
+ const rows=DN.map((nm,d)=>{const dt=dateOf(w,d),k=iso(dt),hx=k===td,t=ks[S.days.indexOf(d)],tile=`<span class="t">${nm.slice(0,3)}<b>${dt.getDate()}</b></span>`,s=S.steps[k];
+  if(t){const c=cnt(t,w),ok=c===5,on=sesOn(t,w);return`<li><button class="d ${ok?'ok':''} ${hx?'hx':''}" data-tab="${t}">${tile}<span class="g"><strong>${TAB[t]}</strong>${ok?`Feito${on&&on!==k?' o '+dm(day(on)):''}`:c?`${c} de 5 exercicios`:hx?'Toca hoxe! 5 exercicios':'5 exercicios'}</span>${ok?CK.replace('<svg','<svg style="width:28px;flex:none"'):'<b aria-hidden="true" style="font-size:26px;color:var(--deep)">›</b>'}</button></li>`}
+  return`<li class="d ${hx?'hx':''} ${s?.ok?'ok':''}">${tile}<span class="g"><strong>${d===6?'Descanso':'Paseo e descanso'}</strong>${s?.ok?`${(+s.n||0).toLocaleString('es')} pasos`:d===6?'Se che apetece, un paseo':`${S.goal.toLocaleString('es')} pasos`}</span></li>`}).join('');
+ $('#adestrar').innerHTML=`<div class="in"><h1>Adestrar</h1>
+ <div class="wk"><button data-a="w-" aria-label="Semana anterior" ${w<2?'disabled':''}>‹</button><div><h2>Semana ${w} de 8</h2><p>${dm(a0)} a ${dm(add(a0,6))}</p></div><button data-a="w+" aria-label="Semana seguinte" ${w>7?'disabled':''}>›</button></div>
+ <div class="tres" aria-hidden="true">${ks.map((_,i)=>`<i class="${i<dn?'on':''}"></i>`).join('')}</div><p id="res" style="font-weight:800">${dn===3?'Semana completa, os 3 adestramentos feitos!':`${dn} de 3 adestramentos feitos`}</p>
+ ${day(S.start)>new Date()&&w===1&&!dn?`<p class="nt">Empezas o luns ${dm(a0)}. Se tes ganas, podes empezar xa.</p>`:''}
+ ${ks.some(t=>sesOn(t,w)===td)?'<p class="nt">Hoxe xa adestraches. Mañá toca descansar: cun paseo chega.</p>':''}
+ <ul class="ds">${rows}</ul>
  <div class="pas"><h2>Pasos de hoxe</h2><p>1 pétalo por cada 1.000 pasos, e ${PTS.meta} máis se chegas a ${S.goal.toLocaleString('es')} a ritmo Wonder.</p><div class="row" style="margin-top:12px;flex-wrap:nowrap"><input class="g" id="pasos" inputmode="numeric" placeholder="Cantos deches?" aria-label="Pasos de hoxe" value="${esc(st.n)}"><button class="b" data-a="pasos">${pagado(st)?'Actualizar':'Anotar'}</button></div>${pagado(st)?`<p style="margin-top:10px;font-weight:800">Levas ${pagado(st)} pétalos hoxe polos pasos. Se andas máis, actualízao.</p>`:''}</div>
- <p style="margin-top:18px;color:var(--soft)">A todo o mundo lle dá preguiza facer deporte de vez en cando, o importante é a constancia. Deixa polo menos un día de descanso entre adestramentos. Se algo che doe, para.</p></div>`;
+ <p style="margin-top:18px;color:var(--soft)">Un día non podes? Faino ao seguinte. Deixa polo menos un día de descanso entre adestramentos. A todo o mundo lle dá preguiza facer deporte de vez en cando, o importante é a constancia.</p>
+ ${ks.some(t=>cnt(t,w))?`<button class="b l" data-a="rep" data-w="${w}" style="margin-top:14px;width:100%">Repetir esta semana</button>`:''}</div>`;
+}
+function session(){
+ const t=ses,w=S.week,d=dateOf(w,S.days[Object.keys(TAB).indexOf(t)]);
+ $('#adestrar').innerHTML=`<div class="in"><button class="bk" data-a="sem">‹ Semana ${w}</button><h1>${TAB[t]}</h1><p style="color:var(--soft);font-weight:600;margin-top:4px">${DN[dw(d)]} ${dm(d)}, ${cnt(t,w)} de 5 exercicios feitos</p>
+ ${EX[t].map((e,i)=>exCard(t,w,i)).join('')}<p style="margin-top:18px;color:var(--soft)">Se algo che doe, para.</p></div>`;
 }
 function exCard(t,w,i){
  const[ek,nm,cue,q]=EX[t][i],c=wkOf(t,i,w),dn=exDone(t,w,i),op=open===i,s=sets(t,w,i),sec=/seg/.test(c.re),pas=/pasos/.test(c.re),r=range(c.re),nt=NOTE[t+i]?.[w-1],L=last(ek),top=TOP[ek],un=sec?'Segundos':pas?'Pasos':'Repeticións',hold=/seg/.test(c.te)?range(c.te):sec?r:null,tm=/^\d{4}$/.test(c.te)?[+c.te[0],+c.te[2]]:null,H=hist(ek,key(t,w,i));
@@ -127,7 +148,7 @@ function check(i,j){
   if(full){stopT();dlg(`<h2>Adestramento feito!</h2>${nw.map(([a,b])=>`<p class="row" style="margin-top:10px"><span class="g">${a}</span>${pr('+'+b)}</p>`).join('')}<p style="margin-top:16px">Tes ${S.pts} pétalos para gastar no xardín.</p><button class="b s" data-a="tenda" style="width:100%">Ir á tenda</button><button class="b l" data-a="home" style="width:100%">Ver o xardín</button>`)}
   else{toast(`+${PTS.ex} pétalos. Moi ben!`);open=EX[t].findIndex((_,n)=>!exDone(t,w,n));startT(range(wkOf(t,i,w).de).lo,'Descansa antes do seguinte')}
  }else if(x.d&&!all)startT(range(wkOf(t,i,w).de).lo,'Descansa entre series');
- save();const y=$('#adestrar').scrollTop;train();anim();$('#adestrar').scrollTop=y;
+ save();const y=$('#adestrar').scrollTop;train();$('#adestrar').scrollTop=y;
 }
 // ── Temporizador
 function startT(s,l,hold){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}T={end:Date.now()+s*1000,l,hold};$('#tm').hidden=false;tick()}
@@ -155,17 +176,23 @@ const decode=t=>{const m=String(t).match(/([XRC]1)([\w-]{12,})/);if(!m)return nu
 const own=(()=>{try{return self===top&&/^http/.test(location.protocol)}catch(e){return false}})();
 const wrap=(c,txt)=>own?`${txt} ${location.origin+location.pathname}#${c}`:`${txt} Abre a app do xardín, toca Compartir, pega este texto e dálle a Abrir:\n${c}`;
 const KS=Object.keys(SP);
-const gCode=()=>enc('X1',{n:S.name,m:mode(),i:drawn(S.items).map(i=>[i.s,i.c,i.x,i.y,Math.round(i.k*i.g*100),i.f?1:0])});
+const gCode=()=>enc('X1',{n:S.name,m:mode(),l:S.place,i:drawn(S.items).map(i=>[i.s,i.c,i.x,i.y,Math.round(i.k*i.g*100),i.f?1:0])});
 const num2=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
+const okL=l=>typeof l==='string'&&Object.hasOwn(LUG,l)?l:'ria';
 const okItem=(s,c)=>typeof s==='string'&&Object.hasOwn(SP,s)&&Number.isInteger(c)&&!!SP[s][2][c];
 function openCode(t){const d=decode(t);if(!d)return toast('Non atopei ningún código nese texto.');
  const o=d.o||{};
- if(d.t==='X1'){visit={name:String(o.n||'Un xardín').slice(0,40),m:['dia','solpor','noite'].includes(o.m)?o.m:'dia',items:(Array.isArray(o.i)?o.i:[]).slice(0,600).filter(a=>okItem(a[0],a[1])).map((a,n)=>({id:'v'+n,s:a[0],c:a[1],x:num2(a[2],0,WD,900),y:num2(a[3],430,1000,700),k:num2(a[4],30,250,100)/100,g:1,f:a[5]?1:0}))};sel=null;close();show('xardin')}
+ if(d.t==='X1'){visit={name:String(o.n||'Un xardín').slice(0,40),m:['dia','solpor','noite'].includes(o.m)?o.m:'dia',l:okL(o.l),items:(Array.isArray(o.i)?o.i:[]).slice(0,600).filter(a=>okItem(a[0],a[1])).map((a,n)=>({id:'v'+n,s:a[0],c:a[1],x:num2(a[2],0,WD,900),y:num2(a[3],430,1000,700),k:num2(a[4],30,250,100)/100,g:1,f:a[5]?1:0}))};sel=null;close();show('xardin')}
  else if(d.t==='R1'){if(!okItem(o.s,o.c))return toast('Este agasallo non se pode abrir.');const id=String(o.id);if(S.gifts.includes(id))return toast('Este agasallo xa o abriches.');S.gifts.push(id);const de=[String(o.m||'').slice(0,160),o.d?'De '+String(o.d).slice(0,40):''].filter(Boolean).join(' · ');const v={id:'i'+(++S.n),s:o.s,c:o.c,de,w:-9};S.inv.push(v);save();petals();garden();dlg(`<h2>Tes un agasallo!</h2><div class="big">${thumb(o.s,o.c)}${SP[o.s][1]}</div>${de?`<p class="nt">${esc(de)}</p>`:''}<button class="b" data-plant="${v.id}" style="width:100%">Plantar</button>`)}
  else{pend=o;dlg(`<h2>Recuperar esta copia?</h2><p>Substitúe o xardín e os pesos que hai agora neste móbil por «${esc(o.name)}», con ${Array.isArray(o.items)?o.items.length:0} plantas.</p><button class="b" data-a="restore">Si, recuperar</button> <button class="b l" data-a="close">Non</button>`)}}
 let pend=null,url=null,blob=null;
-function restore(){const o=pend;if(!o||o.v!==1||!Array.isArray(o.items)||!Array.isArray(o.inv))return toast('A copia non é válida.');const f=fresh(),n={...f};for(const k in f)if(typeof o[k]===typeof f[k])n[k]=o[k];n.items=o.items.filter(i=>okItem(i.s,i.c)).map(i=>({...i,id:'i'+String(i.id).replace(/\W/g,'').slice(1),x:num2(i.x,0,WD,900),y:num2(i.y,430,1000,700),k:num2(i.k,.4,2,1)}));n.inv=o.inv.filter(i=>okItem(i.s,i.c)).map(i=>({...i,id:'i'+String(i.id).replace(/\W/g,'').slice(1)}));S=n;save();close();show('xardin');toast('Copia recuperada.')}
+function restore(){const o=pend;if(!o||o.v!==1||!Array.isArray(o.items)||!Array.isArray(o.inv))return toast('A copia non é válida.');const f=fresh(),n={...f};for(const k in f)if(typeof o[k]===typeof f[k])n[k]=o[k];n.items=o.items.filter(i=>okItem(i.s,i.c)).map(i=>({...i,id:'i'+String(i.id).replace(/\W/g,'').slice(1),x:num2(i.x,0,WD,900),y:num2(i.y,430,1000,700),k:num2(i.k,.4,2,1)}));
+ const f1=v=>num2(+v,0,99999,0),dt=/^\d{4}-\d\d-\d\d$/;n.log={};for(const[k,l]of Object.entries(o.log||{}))if(/^\d+(~\d+)?\.[SIC]\.[1-8]\.[0-4]$/.test(k)&&Array.isArray(l?.s))n.log[k]={s:l.s.slice(0,6).map(x=>({k:f1(x.k),r:f1(x.r),d:x.d?1:0})),at:+l.at||0,...(l.p?{p:1}:{})};
+ n.ses={};for(const[k,d]of Object.entries(o.ses||{}))if(dt.test(d))n.ses[k]=d;
+ if(!dt.test(n.start))n.start=f.start;if(!(n.days.length===3&&new Set(n.days).size===3&&n.days.every(d=>Number.isInteger(d)&&d>=0&&d<7)))n.days=f.days;n.week=Math.round(num2(n.week,1,8,1));if(!TAB[n.tab])n.tab='S';n.place=okL(n.place);
+ n.inv=o.inv.filter(i=>okItem(i.s,i.c)).map(i=>({...i,id:'i'+String(i.id).replace(/\W/g,'').slice(1)}));S=n;align();save();close();show('xardin');toast('Copia recuperada.')}
 async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){dlg(`<h2>Copia este texto</h2><textarea id="cp" rows="7" readonly></textarea>`);$('#cp').value=t;$('#cp').select()}}
+function places(){const m=mode();dlg(`<h2>Escolle o lugar</h2><p>As túas plantas van contigo, no mesmo sitio.</p><div class="lg">${Object.keys(LUG).map(l=>`<button data-lug="${l}" aria-pressed="${l===S.place}">${svgOf([],{mode:m,lugar:l,id:'l'+l,attr:'aria-hidden="true"'})}<span>${LUG[l][0]}</span></button>`).join('')}</div>`)}
 function share(){dlg(`<h2>Compartir</h2>
  <button class="b" data-a="img" style="width:100%">Facer unha foto do xardín</button><div id="pic"></div>
  <button class="b l" data-a="lnk" style="width:100%">${own?'Copiar ligazón para que o visiten':'Copiar código para que o visiten'}</button>
@@ -173,27 +200,35 @@ function share(){dlg(`<h2>Compartir</h2>
  <h3>Teño un código</h3><textarea id="cod" rows="2" placeholder="Pega aquí un xardín, un agasallo ou unha copia" aria-label="Código"></textarea><button class="b l" data-a="opencode" style="width:100%">Abrir</button>
  <button class="b l" data-a="demo" style="width:100%;background:none">Ver un xardín de exemplo</button>`)}
 async function photo(){const h=$('#pic');h.innerHTML='<p style="margin-top:10px">Preparando a foto…</p>';
- try{const m=mode(),s=svgOf(drawn(S.items),{mode:m,vis:true,attr:`width="${WD}" height="${HT}"`});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await im.decode();const c=document.createElement('canvas');c.width=WD;c.height=1130;const x=c.getContext('2d');x.fillStyle='#efe6ff';x.fillRect(0,0,WD,1130);x.drawImage(im,0,0,WD,HT);x.fillStyle='#2c1a4d';await document.fonts.load('60px Caprasimo').catch(()=>{});x.textBaseline='middle';x.font='600 34px "Nunito Sans",sans-serif';const r=`${S.items.length} plantas, ${nSes()} ${nSes()===1?'adestramento':'adestramentos'}`,rw=x.measureText(r).width;x.fillText(r,WD-50-rw,1068);x.font='60px Caprasimo,Georgia,serif';x.fillText(S.name,50,1066,WD-150-rw);
+ try{const m=mode(),s=svgOf(drawn(S.items),{mode:m,lugar:S.place,vis:true,attr:`width="${WD}" height="${HT}"`});const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);await im.decode();const c=document.createElement('canvas');c.width=WD;c.height=1130;const x=c.getContext('2d');x.fillStyle='#efe6ff';x.fillRect(0,0,WD,1130);x.drawImage(im,0,0,WD,HT);x.fillStyle='#2c1a4d';await document.fonts.load('60px Caprasimo').catch(()=>{});x.textBaseline='middle';x.font='600 34px "Nunito Sans",sans-serif';const r=`${S.items.length} ${S.items.length===1?"planta":"plantas"}, ${nSes()} ${nSes()===1?'adestramento':'adestramentos'}`,rw=x.measureText(r).width;x.fillText(r,WD-50-rw,1068);x.font='60px Caprasimo,Georgia,serif';x.fillText(S.name,50,1066,WD-150-rw);
  blob=await new Promise(r=>c.toBlob(r,'image/png'));if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);const f=new File([blob],'xardin.png',{type:'image/png'});let can=false;try{can=own&&navigator.canShare?.({files:[f]})}catch(e){}
  h.innerHTML=`<img class="pic" alt="O teu xardín" src="${url}"><div class="row">${can?'<button class="b" data-a="send">Enviar a foto</button>':''}<button class="b l" data-a="dl">Descargar</button></div><p style="margin-top:8px;font-size:15px;color:var(--soft)">Tamén podes manter premida a foto para gardala ou enviala.</p>`}catch(e){h.innerHTML='<p style="margin-top:10px">Non se puido facer a foto. Proba cunha captura de pantalla.</p>'}}
 async function dl(){try{if(own){const a=document.createElement('a');a.href=url;a.download='xardin.png';a.click();return}const d=window.claude?await claude.use('downloads'):null;if(!d)throw 0;await d.save({filename:'xardin.png',data:blob})}catch(e){toast('Mantén premida a foto para gardala.')}}
-function settings(){dlg(`<h2>O teu xardín</h2><label for="nm">Nome</label><input id="nm" maxlength="32"><div class="nums"><div><b>${nSes()}</b>adestramentos</div><div><b>${Object.values(S.log).filter(l=>l.p).length}</b>exercicios</div><div><b>${S.earn}</b>pétalos gañados</div></div>
- <h3>Ceo</h3><select id="sky" aria-label="Ceo"><option value="auto">Segundo a hora</option><option value="dia">Día</option><option value="solpor">Solpor</option><option value="noite">Noite</option></select>
- <h3>Obxectivo de pasos ao día</h3><input id="goal" inputmode="numeric" aria-label="Obxectivo de pasos">
- <h3>Copia de seguridade</h3><p>Todo queda gardado só neste móbil. Copia este código e envíao a alguén por se o cambias.</p><button class="b l" data-a="bak">Copiar copia de seguridade</button>
- <h3>Nova tempada</h3><p>Volve á semana 1 e conserva o xardín, os pétalos e os pesos.</p><button class="b l" data-a="sea">Empezar outra tempada</button>`);$('#nm').value=S.name;$('#sky').value=S.sky;$('#goal').value=S.goal}
-D.addEventListener('input',e=>{if(e.target.id==='nm'){S.name=e.target.value.trim()||'O meu xardín';save();$('#gname').textContent=S.name}if(e.target.id==='sky'){S.sky=e.target.value;save();garden()}if(e.target.id==='goal'){const n=parseInt(e.target.value);if(n>0&&n<1e5){S.goal=n;save()}}});
+function settings(){const ks=Object.keys(TAB),n=next(),cw=n?n.w:8;
+ $('#axustes').innerHTML=`<div class="in aj"><h1>Axustes</h1><div class="nums"><div><b>${nSes()}</b>adestramentos</div><div><b>${Object.values(S.log).filter(l=>l.p).length}</b>exercicios</div><div><b>${S.earn}</b>pétalos gañados</div></div>
+ <h2>Copia de seguridade</h2><p>Os datos gárdanse só neste móbil e neste navegador. Para non perdelos, ou para cambiar de móbil, copia este texto e gárdao, por exemplo nun WhatsApp.</p><button class="b" data-a="bak">Copiar datos</button><label for="tx">Pegar unha copia para recuperala</label><textarea id="tx" rows="3"></textarea><button class="b l" data-a="rec">Recuperar datos</button>
+ <h2>Repetir semana</h2><p>Volve facer unha semana desde cero. Os pesos, os pétalos e o xardín consérvanse, e o calendario móvese.</p><select id="rw" aria-label="Semana que queres repetir">${Array.from({length:8},(_,i)=>`<option value="${i+1}" ${i+1===cw?'selected':''}>Semana ${i+1}${ks.every(t=>cnt(t,i+1)===5)?', feita':ks.some(t=>cnt(t,i+1))?', a medias':''}</option>`).join('')}</select><button class="b l" data-a="rep">Repetir semana</button>
+ <h2>Días de adestramento</h2><p>Deixa polo menos un día de descanso entre eles.</p>${ks.map((t,i)=>`<label for="dy${i}">${TAB[t]}</label><select id="dy${i}" data-dy="${i}" style="margin-top:4px">${DN.map((d,j)=>`<option value="${j}" ${S.days[i]===j?'selected':''}>${d}</option>`).join('')}</select>`).join('')}
+ <h2>O xardín</h2><label for="nm">Nome</label><input id="nm" maxlength="32" style="margin-top:4px"><label>Lugar</label><button class="b l" data-a="lugar" style="margin-top:4px">${LUG[okL(S.place)][0]}: cambiar</button><label for="sky">Ceo</label><select id="sky" style="margin-top:4px"><option value="auto">Segundo a hora</option><option value="dia">Día</option><option value="solpor">Solpor</option><option value="noite">Noite</option></select>
+ <h2>Obxectivo de pasos ao día</h2><input id="goal" inputmode="numeric" aria-label="Obxectivo de pasos">
+ <h2>Nova tempada</h2><p>Volve á semana 1 o próximo luns. O xardín, os pétalos e os pesos consérvanse.</p><button class="b l" data-a="sea">Empezar outra tempada</button></div>`;$('#nm').value=S.name;$('#sky').value=S.sky;$('#goal').value=S.goal}
+let rw=1;
+// Este luns se aínda dá tempo (luns a mércores e sen adestrar esta semana); se non, o seguinte
+const repMon=()=>{const n=new Date(),m=mon(n);return dw(n)<3&&!Object.values(S.ses).some(d=>day(d)>=m)?m:add(m,7)};
+function askRep(w){rw=w;const m=repMon();dlg(`<h2>Repetir a semana ${w}?</h2><p>Os 3 adestramentos quedan outra vez por facer, e a semana ${w} vai do ${dm(m)} ao ${dm(add(m,6))}. Non perdes nada do gañado, e os pesos que apuntaches seguen no historial.</p><button class="b" data-a="repok" style="width:100%">Si, repetir</button><button class="b l" data-a="close" style="width:100%">Non</button>`)}
+function doRep(){const w=rw,m=repMon(),tag=S.season+'~'+Date.now();for(const o of[S.log,S.ses])for(const k of Object.keys(o)){const p=k.split('.');if(p[0]===String(S.season)&&+p[2]===w){p[0]=tag;o[p.join('.')]=o[k];delete o[k]}}
+ S.start=iso(add(m,-(w-1)*7));S.week=w;open=null;ses=null;save();close();show('adestrar');$('#adestrar').scrollTop=0;toast(`Semana ${w} lista para repetir.`)}
 function demo(){const q=rng(5),ks=KS.filter(s=>!['arbore','adorno','especial'].includes(SP[s][0])),it=[];const add=(s,c,x,y,k=1,f=0)=>it.push({id:'d'+it.length,s,c,x,y,k,g:1,f});
  [['xacaranda',150,520],['bidueiro',360,480],['cerdeira',560,500,1],['lila',1090,520],['magnolia',1290,500],['limoeiro',1470,530],['salgueiro',1690,560],['glicinia',280,700],['horreo',1290,680],['faro',1010,470],['fonte',560,700],['arco',858,500],['banco',1130,800],['farol',640,900],['farol',1090,640],['estanque',1560,840],['carretilla',420,880],['paxareira',760,460],['randeeira',1720,730],['pedras',830,900],['pedras',820,780]].forEach(a=>add(a[0],a[3]||0,a[1],a[2]));
  for(let i=0,n=0;n<900&&i<66;n++){const x=50+q()*1700,y=470+q()*510;if(Math.abs(x-840)<165||it.some(o=>Math.hypot(o.x-x,(o.y-y)*1.5)<74*dep(y)))continue;const s=ks[i*7%ks.length];add(s,q()>.45?0:Math.floor(q()*SP[s][2].length),Math.round(x),Math.round(y),.9+q()*.2,q()>.5?1:0);i++}
- visit={name:'Xardín de exemplo',m:mode(),items:it,demo:1};sel=null;close();show('xardin')}
+ visit={name:'Xardín de exemplo',m:mode(),l:S.place,items:it,demo:1};sel=null;close();show('xardin')}
 // ── Navegación e accións
-function show(v){view=v;if(v!=='xardin'){visit=null;sel=null}for(const s of['xardin','adestrar','tenda'])$('#'+s).hidden=s!==v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v==='xardin')garden();if(v==='adestrar'){train();anim()}if(v==='tenda')shop()}
-const re=()=>{const y=$('#adestrar').scrollTop;train();anim();$('#adestrar').scrollTop=y};
+function show(v){view=v;if(v!=='xardin'){visit=null;sel=null}for(const s of['xardin','adestrar','tenda','axustes'])$('#'+s).hidden=s!==v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(v==='xardin')garden();if(v!=='adestrar')ses=null;if(v==='adestrar')train();if(v==='tenda')shop();if(v==='axustes')settings()}
+const re=()=>{const y=$('#adestrar').scrollTop;train();$('#adestrar').scrollTop=y};
 const setN=(i,j,f,v)=>{const l=touch(S.tab,S.week,i);l.s[j][f]=Math.max(0,Math.min(999,Math.round(v*10)/10));if(f==='k')l.s.forEach((x,n)=>{if(n>j&&!x.d){x.k=l.s[j].k;const el=$(`#n${i}${n}k`);if(el)el.value=kgs(x.k)}});save();return l.s[j][f]};
 const A={
- go(){const n=next();if(n){S.tab=n.t;S.week=n.w;open=EX[n.t].findIndex((_,i)=>!exDone(n.t,n.w,i));save()}close();show('adestrar');$('#adestrar').scrollTop=0},
- home(){visit=null;close();show('xardin')},tenda(){close();show('tenda')},cesta:basket,share,axustes(){if(!visit)settings()},close,
+ go(){const n=next();if(n){S.tab=ses=n.t;S.week=n.w;open=EX[n.t].findIndex((_,i)=>!exDone(n.t,n.w,i));save()}close();show('adestrar');$('#adestrar').scrollTop=0},
+ home(){visit=null;close();show('xardin')},tenda(){close();show('tenda')},cesta:basket,share,lugar:places,axustes(){if(!visit){close();show('axustes');$('#axustes').scrollTop=0}},sem(){ses=null;train();$('#adestrar').scrollTop=0},close,
  ok(){sel=null;garden()},
  'k-'(){const i=S.items.find(i=>i.id===sel);i.k=Math.max(.6,Math.round((i.k-.15)*100)/100);save();garden()},'k+'(){const i=S.items.find(i=>i.id===sel);i.k=Math.min(1.6,Math.round((i.k+.15)*100)/100);save();garden()},
  fl(){const i=S.items.find(i=>i.id===sel);i.f=i.f?0:1;save();garden()},inv(){const n=S.items.findIndex(i=>i.id===sel);S.inv.push(...S.items.splice(n,1));sel=null;save();garden();toast('Gardada na cesta.')},
@@ -205,12 +240,13 @@ const A={
  lnk(){copy(wrap(gCode(),`Mira o meu xardín, «${S.name}»!`),'Copiado. Xa podes pegalo en WhatsApp.')},
  gift(){copy(wrap(enc('R1',{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),s:$('#gs').value,c:0,d:$('#gd').value.trim(),m:$('#gm').value.trim()}),'Tes un agasallo para o teu xardín.'),'Agasallo copiado. Pégao en WhatsApp.')},
  opencode(){openCode($('#cod').value)},demo,bak(){copy(enc('C1',S),'Copia feita. Pégaa nun sitio seguro.')},restore,
- sea(){S.season++;S.week=1;S.tab='S';open=null;save();close();toast('Nova tempada, semana 1!');show(view)}
+ rep(b){askRep(+(b.dataset.w||$('#rw').value))},repok:doRep,rec(){const t=$('#tx').value;decode(t)?.t==='C1'?openCode(t):toast('Ese texto non é unha copia válida. Non se cambiou nada.')},
+ sea(){S.season++;S.start=luns0();S.week=1;S.tab='S';open=null;save();close();toast('Nova tempada, semana 1!');show('adestrar')}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.v){close();visit=null;show(d.v)}
+ if(d.v){close();visit=null;ses=null;show(d.v)}
  else if(d.a)A[d.a]?.(b);
- else if(d.tab){S.tab=d.tab;open=null;save();re()}
+ else if(d.tab){S.tab=ses=d.tab;open=EX[ses].findIndex((_,i)=>!exDone(ses,S.week,i));save();train();$('#adestrar').scrollTop=0}
  else if(d.ex){open=open===+d.ex?null:+d.ex;re()}
  else if(d.ck){const[i,j]=d.ck.split('.').map(Number);try{ac??=new(window.AudioContext||window.webkitAudioContext)()}catch(x){}check(i,j)}
  else if(d.st){const[i,j,f,n]=d.st.split('.'),v=touch(S.tab,S.week,+i).s[j][f]+(f==='k'?.5:1)*n;$(`#n${i}${j}${f}`).value=String(setN(+i,+j,f,v)).replace('.',',')}
@@ -218,9 +254,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.cat){cat=d.cat;shop();$('#tenda').scrollTop=0}
  else if(d.buy)buy(d.buy);else if(d.col){const[s,c]=d.col.split('.');buy(s,+c)}
  else if(d.plant)plant(d.plant);
+ else if(d.lug){S.place=okL(d.lug);save();close();show('xardin');toast(LUG[S.place][0])}
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.in){const[i,j,f]=t.dataset.in.split('.'),v=parseFloat(t.value.replace(',','.'));t.value=String(setN(+i,+j,f,Number.isFinite(v)?v:0)).replace('.',',')}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='nm'){S.name=t.value.trim()||'O meu xardín';save()}if(t.id==='sky'){S.sky=t.value;save()}if(t.id==='goal'){const n=parseInt(t.value.replace(/\D/g,''));if(n>0&&n<1e5){S.goal=n;save()}}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dy){const i=+t.dataset.dy,v=+t.value,o=S.days.indexOf(v);if(o>=0)S.days[o]=S.days[i];S.days[i]=v;save();const s=$('#axustes').scrollTop;settings();$('#axustes').scrollTop=s;toast('Días cambiados.')}if(t.dataset.in){const[i,j,f]=t.dataset.in.split('.'),v=parseFloat(t.value.replace(',','.'));t.value=String(setN(+i,+j,f,Number.isFinite(v)?v:0)).replace('.',',')}});
 const hash=()=>{const h=location.hash.slice(1);if(h==='exemplo')demo();else if(/^[XRC]1/.test(h)){openCode(h);try{history.replaceState(null,'',location.pathname)}catch(e){}}};
-addEventListener('hashchange',hash);addEventListener('resize',()=>{if(view==='xardin'&&!scrolled)garden()});
-show('xardin');hash();if(!store)toast('Este navegador non deixa gardar: fai unha copia en Axustes.');
+addEventListener('hashchange',hash);let seen=today();document.addEventListener('visibilitychange',()=>{if(document.hidden||seen===today())return;seen=today();align();if(!visit&&!D.open&&!ses)show(view)});addEventListener('resize',()=>{if(view==='xardin'&&!scrolled)garden()});
+align();show('xardin');hash();if(!store)toast('Este navegador non deixa gardar: fai unha copia en Axustes.');
 }

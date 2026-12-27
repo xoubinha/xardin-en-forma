@@ -51,17 +51,25 @@ main{flex:1;position:relative;min-height:0}
 <section class="v" id="xardin" aria-label="Xardín">
  <div class="pan" id="pan"></div>
  <div class="top"><div style="flex:1"><button id="name" data-a="axustes" style="text-align:left;padding:0;display:block"><h1 id="gname">O meu xardín</h1><p id="gsub"></p></button><button id="pil" data-a="tenda" aria-label="Pétalos: ir á tenda" style="padding:6px 0;min-height:44px"></button></div>
+  <button class="ic" data-a="lugar" aria-label="Cambiar de lugar"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 19l7-11 4.500 7 2.500-3.500L22 19z"/><circle cx="17" cy="6" r="2"/></svg></button>
   <button class="ic" data-a="cesta" aria-label="Cesta de plantas"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linejoin="round"><path d="M3 10h18l-2 10H5zM7 10c0-8 10-8 10 0M9 14v3M15 14v3"/></svg><i id="nb"></i></button>
   <button class="ic" data-a="share" aria-label="Compartir"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7.500 12 3l4.500 4.500M5 12v8h14v-8"/></svg></button></div>
  <div class="foot" id="foot"></div>
 </section>
 <style>
 .in{max-width:760px;margin:0 auto;padding:22px 16px 120px}.in>h1{font-size:36px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 14px}
-.seg button{min-height:62px;border-radius:14px;background:#dccbfa;font-weight:800;line-height:1.2;padding:4px}
-.seg button[aria-pressed=true]{background:var(--deep);color:#fff}.seg small{display:block;font-weight:600;font-size:14px}
 .wk{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.wk h2{font-size:23px}
 .wk button{width:48px;height:48px;border-radius:50%;background:#dccbfa;font-weight:800;font-size:22px}.wk button:disabled{opacity:.3}
+.wk{margin-top:14px}.wk>div{text-align:center}.wk p{color:var(--soft);font-weight:600;font-size:15px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 4px}.tres i{height:12px;border-radius:6px;background:#dccbfa}.tres .on{background:var(--sun)}
+.ds{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.d{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:7px 12px 7px 7px;border-radius:18px;min-height:58px}
+.d .t{width:54px;border-radius:13px;text-align:center;padding:5px 0 6px;background:#dccbfa;font-size:15px;line-height:1.15;flex:none}.d .t b{display:block;font-size:20px}
+.d .g{flex:1;line-height:1.25;color:var(--soft);font-size:15px}.d .g strong{display:block;font-size:17px;font-weight:600;color:var(--ink)}
+button.d{background:#fff;min-height:76px}button.d .t{background:var(--deep);color:#fff}button.d .g strong{font:400 21px/1.15 Caprasimo,Georgia,serif}
+.d.hx{box-shadow:0 0 0 3px var(--deep)}.d.ok .t{background:var(--sun);color:var(--ink)}
+.bk{min-height:48px;font-weight:800;color:var(--deep);padding:0}
+.aj h2{font-size:23px;margin:30px 0 6px}.aj p{color:var(--soft)}.aj .b,.aj input,.aj select,.aj textarea{margin-top:10px}.aj label{font-weight:600;display:block;margin-top:10px}
 .ex{background:#fff;border-radius:20px;margin-top:12px;overflow:hidden}
 .hd{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:14px 16px;min-height:72px}
 .hd h3{font-size:20px}.hd span{color:var(--soft);font-weight:600;font-size:15px}.hd .g{flex:1}
@@ -87,11 +95,12 @@ dl{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px;margin:14px 0}
 </style>
 <section class="v" id="adestrar" aria-label="Adestrar" hidden></section>
 <section class="v" id="tenda" aria-label="Tenda" hidden></section>
+<section class="v" id="axustes" aria-label="Axustes" hidden></section>
 </main>
 <style>
 #tm{background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px;position:relative;overflow:hidden}
 #tm b{font:400 28px/1 Caprasimo,serif;font-variant-numeric:tabular-nums;min-width:78px}#tm span{flex:1;font-weight:600;line-height:1.2}#tm button{background:#ffffff26;border-radius:12px;min-height:46px;padding:0 14px;font-weight:800}
-nav{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;padding-bottom:env(safe-area-inset-bottom,0)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;padding-bottom:env(safe-area-inset-bottom,0)}
 nav button{min-height:62px;font-weight:800;font-size:15px;color:var(--soft);display:grid;justify-items:center;align-content:center;gap:2px}nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current=page]{color:var(--deep);box-shadow:inset 0 4px var(--deep)}
 dialog{border:0;border-radius:26px;background:var(--bg);color:var(--ink);width:min(540px,calc(100vw - 24px));max-height:calc(100% - 24px);padding:22px 18px;overflow-y:auto}
@@ -100,6 +109,7 @@ dialog::backdrop{background:#2c1a4dbb}dialog h2{font-size:28px;margin-bottom:8px
 .pk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
 .pk button,.big{background:#fff;border-radius:6px 6px 12px 12px;padding:0 0 10px;overflow:hidden;font-weight:800;font-size:15px;line-height:1.2;border-top:12px solid var(--sun)}
 .pk svg,.big svg{display:block;width:100%;height:auto;aspect-ratio:1;background:#e9ddff;margin-bottom:8px}.pk small{display:block;font-weight:600;color:var(--soft);font-size:14px}
+.lg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}.lg button{background:#fff;border-radius:16px;overflow:hidden;padding:0;font-weight:800;font-size:15px;line-height:1.2}.lg svg{display:block;width:100%;aspect-ratio:1.35}.lg span{display:block;padding:9px 6px 11px}.lg [aria-pressed=true]{box-shadow:0 0 0 4px var(--deep)}
 .big{width:210px;margin:14px auto;text-align:center;font-size:19px}
 .pic{width:100%;border-radius:14px;display:block;margin-top:10px}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:600;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
@@ -109,7 +119,8 @@ dialog::backdrop{background:#2c1a4dbb}dialog h2{font-size:28px;margin-bottom:8px
 <nav>
 <button data-v="xardin"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 16c-4 0-6-2-6-5 4 0 6 2 6 5zM12 18c4 0 6-2 6-5-4 0-6 2-6 5z"/><circle cx="12" cy="6" r="3.500"/></svg>Xardín</button>
 <button data-v="adestrar"><svg viewBox="0 0 24 24"><path d="M3 9v6M6.500 6v12M17.500 6v12M21 9v6M6.500 12h11"/></svg>Adestrar</button>
-<button data-v="tenda"><svg viewBox="0 0 24 24"><path d="M4 9l1.500-5h13L20 9M4 9c0 4 5 4 5.300 0 .3 4 5.100 4 5.400 0 .3 4 5.300 4 5.300 0M5.500 12v8h13v-8M10 20v-5h4v5"/></svg>Tenda</button></nav>
+<button data-v="tenda"><svg viewBox="0 0 24 24"><path d="M4 9l1.500-5h13L20 9M4 9c0 4 5 4 5.300 0 .3 4 5.100 4 5.400 0 .3 4 5.300 4 5.300 0M5.500 12v8h13v-8M10 20v-5h4v5"/></svg>Tenda</button>
+<button data-v="axustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.800"/><circle cx="8" cy="17" r="2.800"/></svg>Axustes</button></nav>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
 <script src="art.js"></script>
 <script src="app.js"></script>
