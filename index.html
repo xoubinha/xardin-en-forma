@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="gl"><head><meta charset="utf-8">
+<title>Xardín en forma</title>
+<meta name="claude:search" content="App de exercicio en galego con xardín: cada exercicio rematado dá pétalos, os puntos cos que se mercan flores, árbores e adornos para un xardín lila xunto á ría. Rutina de 8 semanas con series, pesos, descansos e pasos diarios; tenda de plantas, animais visitantes, agasallos e xardín para compartir en imaxe ou código. Gamified workout tracker, garden decorating game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#cbb5f3">
+<meta name="apple-mobile-web-app-title" content="Xardín"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* Lila de día; tinta morada; amarelo toxo só para os puntos */
+:root{color-scheme:light;--bg:#efe6ff;--pan:#fff;--ink:#2c1a4d;--soft:#655387;--lila:#cbb5f3;--deep:#5b2fa3;--sun:#ffce3a;--line:#dccff5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Nunito Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.b{min-height:48px;padding:10px 20px;border-radius:14px;background:var(--deep);color:#fff;font-weight:800}
+.b.l{background:#e6d9fc;color:var(--ink)}.b.s{background:var(--sun);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>.g{flex:1}
+input,textarea,select{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:8px 12px;font-size:17px}
+[hidden]{display:none!important}
+main{flex:1;position:relative;min-height:0}
+.v{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main>
+<style>
+#xardin{overflow:hidden;background:#79b06f}
+.pan{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.pan::-webkit-scrollbar{display:none}
+.pan svg{display:block;height:100%;aspect-ratio:1.8;min-width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.it{cursor:pointer;outline:none}.it:focus-visible .ring{opacity:1}
+.sel{cursor:grab;touch-action:none}
+.top{position:absolute;left:16px;right:16px;top:14px;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}.top h1{font-size:clamp(28px,7.5vw,44px);color:var(--ink);text-align:left;padding:0}
+.night .top h1,.night .top p{color:#fff}.top p{font-weight:600}
+.ic{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;position:relative;flex:none}
+.ic svg{width:26px;height:26px}.ic i{position:absolute;top:-5px;right:-5px;background:var(--sun);border-radius:12px;min-width:24px;height:24px;font:800 14px/24px "Nunito Sans",sans-serif;padding:0 6px;text-align:center}
+.foot{position:absolute;left:0;right:0;bottom:14px;display:grid;justify-items:center;padding:0 14px;pointer-events:none}
+.card{pointer-events:auto;background:#fff;border-radius:22px;padding:14px 16px;width:min(100%,560px);box-shadow:0 8px 0 #2c1a4d22}
+.card h2{font-size:21px}.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.tools button{background:#e6d9fc;border-radius:12px;min-height:54px;font-weight:800;font-size:14px;padding:4px 2px}.tools .ok{background:var(--deep);color:#fff}
+.pop{animation:pop .7s cubic-bezier(.3,1.7,.5,1)}@keyframes pop{from{transform:scale(0)}}
+.fly{animation:fly 26s linear infinite alternate}@keyframes fly{20%{transform:translate(120px,-60px)}40%{transform:translate(260px,30px)}60%{transform:translate(380px,-80px)}80%{transform:translate(520px,20px)}to{transform:translate(680px,-40px)}}
+.wing{animation:w .35s infinite alternate;transform-box:fill-box;transform-origin:50% 50%}@keyframes w{to{transform:scaleX(.35)}}
+.hop{animation:hop 9s ease-in-out infinite}@keyframes hop{0%,60%,100%{transform:translate(0,0)}66%{transform:translate(14px,-16px)}72%{transform:translate(28px,0)}90%{transform:translate(28px,0)}95%{transform:translate(14px,-12px)}}
+.blk{animation:blk 3s infinite alternate}@keyframes blk{to{opacity:.15}}
+</style>
+<section class="v" id="xardin" aria-label="Xardín">
+ <div class="pan" id="pan"></div>
+ <div class="top"><div style="flex:1"><button id="name" data-a="axustes" style="text-align:left;padding:0;display:block"><h1 id="gname">O meu xardín</h1><p id="gsub"></p></button><button id="pil" data-a="tenda" aria-label="Pétalos: ir á tenda" style="padding:6px 0;min-height:44px"></button></div>
+  <button class="ic" data-a="cesta" aria-label="Cesta de plantas"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linejoin="round"><path d="M3 10h18l-2 10H5zM7 10c0-8 10-8 10 0M9 14v3M15 14v3"/></svg><i id="nb"></i></button>
+  <button class="ic" data-a="share" aria-label="Compartir"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7.500 12 3l4.500 4.500M5 12v8h14v-8"/></svg></button></div>
+ <div class="foot" id="foot"></div>
+</section>
+<style>
+.in{max-width:760px;margin:0 auto;padding:22px 16px 120px}.in>h1{font-size:36px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 14px}
+.seg button{min-height:62px;border-radius:14px;background:#dccbfa;font-weight:800;line-height:1.2;padding:4px}
+.seg button[aria-pressed=true]{background:var(--deep);color:#fff}.seg small{display:block;font-weight:600;font-size:14px}
+.wk{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.wk h2{font-size:23px}
+.wk button{width:48px;height:48px;border-radius:50%;background:#dccbfa;font-weight:800;font-size:22px}.wk button:disabled{opacity:.3}
+.ex{background:#fff;border-radius:20px;margin-top:12px;overflow:hidden}
+.hd{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:14px 16px;min-height:72px}
+.hd h3{font-size:20px}.hd span{color:var(--soft);font-weight:600;font-size:15px}.hd .g{flex:1}
+.dot{width:46px;height:46px;border-radius:50%;background:var(--bg);flex:none;display:grid;place-items:center;font-weight:800;overflow:hidden}.dot svg{width:44px;height:44px}
+.bd{padding:0 16px 18px}.nt{background:#fff1bd;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600}
+dl{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px;margin:14px 0}dt{color:var(--soft);font-size:14px}dd{margin:0;font-weight:800;line-height:1.25}
+.rt{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:center;margin:12px 0}
+.tr{width:26px;height:74px;border-radius:13px;background:var(--bg);position:relative}.tr i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--deep)}
+.st{border-top:2px solid var(--bg);padding:12px 0;display:grid;grid-template-columns:repeat(2,1fr) 62px;gap:8px 10px;align-items:end}
+.hi{background:var(--bg);border-radius:14px;padding:12px 14px}.hi h4{margin:0 0 4px;font-size:16px}.hi p{display:flex;gap:14px;padding:6px 0}.hi b{min-width:74px}.st b{grid-column:1/-1}.st label{font-size:14px;color:var(--soft)}
+.sp{display:grid;grid-template-columns:44px 1fr 44px;background:var(--bg);border-radius:14px;overflow:hidden}
+.sp button{font-size:24px;font-weight:800;min-height:52px}.sp input{border:0;background:none;text-align:center;font-weight:800;padding:0;font-size:19px}
+.ck{height:52px;border-radius:14px;background:#fff;border:3px solid var(--lila);display:grid;place-items:center}.ck svg{width:28px;opacity:.25}.ck.on{background:var(--deep);border-color:var(--deep)}.ck.on svg{opacity:1;stroke:#fff}
+.pas{background:#dccbfa;border-radius:20px;padding:16px;margin-top:22px}.pas h2{font-size:22px;margin-bottom:4px}
+.al h2{font-size:23px;margin:26px 0 10px}.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.gr figure{margin:0;background:#fff;border-radius:16px;padding:8px 6px 10px;text-align:center}.gr svg{width:100%;height:88px}.gr figcaption{font-weight:600;font-size:14px;line-height:1.2}
+.gr button{background:#fff;border-radius:16px;padding:8px 6px 10px;text-align:center;font-weight:600;font-size:14px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:5px}.gr button .pr{margin-top:auto}
+.pr{display:inline-flex;align-items:center;gap:4px;background:var(--sun);border-radius:10px;padding:3px 9px;font-weight:800;font-size:15px;white-space:nowrap}.far .pr{background:#e6d9fc}
+.sal{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px}.sal h1{font-size:36px}.sal .pr{font-size:22px;padding:7px 14px;border-radius:14px}
+.fil{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px -16px 0;padding:0 16px}.fil button{flex:none;min-height:46px;border-radius:23px;padding:0 16px;background:#dccbfa;font-weight:800}.fil [aria-pressed=true]{background:var(--deep);color:#fff}
+.no svg{filter:brightness(0);opacity:.16}.no figcaption{color:var(--soft)}.pr svg,.gr .pr svg,.big .pr svg{width:18px;height:18px;background:none;margin:0;display:inline-block}.cs{display:flex;justify-content:center;gap:12px}.cs button{width:50px;height:50px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 2px var(--line)}.cs [aria-pressed=true]{box-shadow:0 0 0 4px var(--deep)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.nums div{font-weight:600;font-size:15px;line-height:1.2}.nums b{display:block;font:400 38px/1 Caprasimo,serif;color:var(--deep)}
+</style>
+<section class="v" id="adestrar" aria-label="Adestrar" hidden></section>
+<section class="v" id="tenda" aria-label="Tenda" hidden></section>
+</main>
+<style>
+#tm{background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px;position:relative;overflow:hidden}
+#tm b{font:400 28px/1 Caprasimo,serif;font-variant-numeric:tabular-nums;min-width:78px}#tm span{flex:1;font-weight:600;line-height:1.2}#tm button{background:#ffffff26;border-radius:12px;min-height:46px;padding:0 14px;font-weight:800}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{min-height:62px;font-weight:800;font-size:15px;color:var(--soft);display:grid;justify-items:center;align-content:center;gap:2px}nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current=page]{color:var(--deep);box-shadow:inset 0 4px var(--deep)}
+dialog{border:0;border-radius:26px;background:var(--bg);color:var(--ink);width:min(540px,calc(100vw - 24px));max-height:calc(100% - 24px);padding:22px 18px;overflow-y:auto}
+dialog::backdrop{background:#2c1a4dbb}dialog h2{font-size:28px;margin-bottom:8px;padding-right:44px}dialog h3{font-size:20px;margin:22px 0 6px}dialog .b{margin-top:10px}
+.x{position:absolute;right:12px;top:12px;width:46px;height:46px;border-radius:50%;background:#fff;font-size:22px;font-weight:800}
+.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.pk button,.big{background:#fff;border-radius:6px 6px 12px 12px;padding:0 0 10px;overflow:hidden;font-weight:800;font-size:15px;line-height:1.2;border-top:12px solid var(--sun)}
+.pk svg,.big svg{display:block;width:100%;height:auto;aspect-ratio:1;background:#e9ddff;margin-bottom:8px}.pk small{display:block;font-weight:600;color:var(--soft);font-size:14px}
+.big{width:210px;margin:14px auto;text-align:center;font-size:19px}
+.pic{width:100%;border-radius:14px;display:block;margin-top:10px}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:600;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+.pt{position:fixed;top:-30px;width:16px;height:11px;border-radius:50% 0;z-index:8;pointer-events:none;animation:ft 3s linear forwards}@keyframes ft{to{transform:translate(60px,110vh) rotate(700deg)}}
+</style>
+<div id="tm" hidden><b id="tt">1:30</b><span id="tl">Descansa</span><button data-a="t+">+30 s</button><button data-a="tx">Saltar</button></div>
+<nav>
+<button data-v="xardin"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 16c-4 0-6-2-6-5 4 0 6 2 6 5zM12 18c4 0 6-2 6-5-4 0-6 2-6 5z"/><circle cx="12" cy="6" r="3.500"/></svg>Xardín</button>
+<button data-v="adestrar"><svg viewBox="0 0 24 24"><path d="M3 9v6M6.500 6v12M17.500 6v12M21 9v6M6.500 12h11"/></svg>Adestrar</button>
+<button data-v="tenda"><svg viewBox="0 0 24 24"><path d="M4 9l1.500-5h13L20 9M4 9c0 4 5 4 5.300 0 .3 4 5.100 4 5.400 0 .3 4 5.300 4 5.300 0M5.500 12v8h13v-8M10 20v-5h4v5"/></svg>Tenda</button></nav>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body></html>
