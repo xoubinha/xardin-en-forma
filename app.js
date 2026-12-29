@@ -73,7 +73,7 @@ const earn=(n)=>{S.pts+=n;S.earn+=n};
 function garden(keep=true){
  const p=$('#pan'),x=p.scrollLeft,l=visit?visit.items:drawn(S.items),m=visit?visit.m||'dia':mode();
  p.innerHTML=svgOf(l,{mode:m,lugar:visit?visit.l:S.place,live:!visit,sel,pop,vis:true,attr:`role="group" aria-label="Xardín con ${l.length} plantas e adornos"`});pop=null;
- $('#xardin').classList.toggle('night',m==='noite');
+ $('#xardin').classList.toggle('night',m==='noite');$('#xardin').style.background=fondo(visit?visit.l:S.place,m);
  if(!scrolled&&p.clientWidth){let v=.55;try{v=parseFloat(localStorage.getItem('xardin-x')??.55)}catch(e){}p.scrollLeft=(p.scrollWidth-p.clientWidth)*(v>=0&&v<=1?v:.55);scrolled=true}else if(keep)p.scrollLeft=x;
  $('#gname').textContent=visit?visit.name:S.name;
  $('#gsub').textContent=visit?'Estás de visita':`${l.length} ${l.length===1?'planta':'plantas e adornos'}`;
@@ -271,7 +271,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='nm'){S.name=t.value.trim()||'O meu xardín';save()}if(t.id==='sky'){S.sky=t.value;save()}if(t.id==='goal'){const n=parseInt(t.value.replace(/\D/g,''));if(n>0&&n<1e5){S.goal=n;save()}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dy){const i=+t.dataset.dy,v=+t.value,o=S.days.indexOf(v);if(o>=0)S.days[o]=S.days[i];S.days[i]=v;save();const s=$('#axustes').scrollTop;settings();$('#axustes').scrollTop=s;toast('Días cambiados.')}if(t.dataset.in){const[i,j,f]=t.dataset.in.split('.'),v=parseFloat(t.value.replace(',','.'));t.value=String(setN(+i,+j,f,Number.isFinite(v)?v:0)).replace('.',',')}});
 // Actualización: ao subir cambios, aumenta VER aquí e os dous ?v= de index.html
-const VER=7;let upT=0;
+const VER=8;let upT=0;
 async function update(man){
  if(!own||!man&&Date.now()-upT<60000)return;upT=Date.now();
  try{const u=location.pathname,m=(await(await fetch(u+'?t='+Date.now(),{cache:'no-store'})).text()).match(/app\.js\?v=(\d+)/),v=m?+m[1]:0;

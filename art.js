@@ -163,8 +163,11 @@ neve:['Inverno nevado',['#dcebfa','#a9c1ea'],['#fbf9ff','#cfc7ee'],(q,id)=>P('M0
 // Escena completa. items:[{id,s,c,x,y,k,f,g}] g=factor de crecemento; o.lugar = clave de LUG
 const dimC={};
 const dimmer=m=>{if(m==='dia')return s=>s;const[t,k]=m==='noite'?['#1d1448',.44]:['#ff8a5c',.14];return s=>s.replace(/#[0-9a-f]{6}(?=")/g,c=>dimC[m+c]??=mix(c,t,k))};
+const CEO={dia:['#b79bee','#fbe3f3'],solpor:['#8d63c9','#ffc09a'],noite:['#1d1448','#6a4aa8']};
+// Fondo de detrás do debuxo: mesmas cores ca paisaxe, por se asoma ao desprazar
+const fondo=(l,m)=>{const L=LUG[l]||LUG.ria,d=dimmer(m),c=x=>d(x+'"').slice(0,7),t=l==='fraga'?[c('#5f9d62'),c('#93bd8b')]:[CEO[m][0],mix(...CEO[m],.41)];return`linear-gradient(${t[0]} 0,${t[1]} 41%,${c(L[2][0])} 42%,${c(L[2][1])} 100%)`};
 function scene(items,o={}){
- const m=o.mode||'dia',id=o.id||'a',L=LUG[o.lugar]||LUG.ria,dim=dimmer(m),sky={dia:['#b79bee','#fbe3f3'],solpor:['#8d63c9','#ffc09a'],noite:['#1d1448','#6a4aa8']}[m],nt=m==='noite';
+ const m=o.mode||'dia',id=o.id||'a',L=LUG[o.lugar]||LUG.ria,dim=dimmer(m),sky=CEO[m],nt=m==='noite';
  const q=rng(11),used={};items.forEach(i=>used[i.s+'-'+i.c]=1);
  const lin=(i,a,b)=>`<linearGradient id="${i+id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
  let h=`<defs>${lin('sk',...sky)+dim(lin('ri',m==='solpor'?'#ffcfae':L[1][0],L[1][1])+lin('gr',...L[2]))}<radialGradient id="gl${id}"><stop offset="0" stop-color="#ffe48f" stop-opacity=".85"/><stop offset="1" stop-color="#ffe48f" stop-opacity="0"/></radialGradient>${dim(Object.keys(used).map(k=>{const[s,c]=k.split('-');return`<g id="${id+k}">${SP[s][3](SP[s][2][c])}</g>`}).join(''))}</defs>`;
