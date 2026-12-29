@@ -78,10 +78,9 @@ function garden(keep=true){
  $('#gname').textContent=visit?visit.name:S.name;
  $('#gsub').textContent=visit?'Estás de visita':`${l.length} ${l.length===1?'planta':'plantas e adornos'}`;
  $('#pil').innerHTML=pr(S.pts);$('#pil').hidden=!!visit;$('#nb').textContent=S.inv.length;$('#nb').hidden=!S.inv.length;document.querySelectorAll('.top .ic').forEach(b=>b.hidden=!!visit);
- foot();arrows();
+ foot();
 }
-function arrows(){const p=$('#pan'),m=p.scrollWidth-p.clientWidth;$('#iz').hidden=p.scrollLeft<12;$('#de').hidden=p.scrollLeft>m-12}
-let sx;$('#pan').addEventListener('scroll',()=>{arrows();clearTimeout(sx);sx=setTimeout(()=>{const p=$('#pan'),m=p.scrollWidth-p.clientWidth;if(!visit&&m>0)try{localStorage.setItem('xardin-x',(p.scrollLeft/m).toFixed(3))}catch(e){}},250)},{passive:true});
+let sx;$('#pan').addEventListener('scroll',()=>{clearTimeout(sx);sx=setTimeout(()=>{const p=$('#pan'),m=p.scrollWidth-p.clientWidth;if(!visit&&m>0)try{localStorage.setItem('xardin-x',(p.scrollLeft/m).toFixed(3))}catch(e){}},250)},{passive:true});
 function find(id){const it=S.items.find(i=>i.id===id);if(!it)return;close();sel=id;show('xardin');const p=$('#pan');p.scrollTo({left:it.x*p.scrollWidth/WD-p.clientWidth/2,behavior:'smooth'})}
 function foot(){
  const f=$('#foot');
@@ -248,7 +247,7 @@ const A={
  pasos(){const n=parseInt($('#pasos').value.replace(/\D/g,''))||0;if(!n)return toast('Escribe cantos pasos deches hoxe.');const d=today(),o=S.steps[d],b=pagado(o),g=Math.max(b,pasosPts(n)),m=g-b;S.steps[d]={n:String(n),ok:1,g};if(m)earn(m);save();if(m)petals();toast(m?`+${m} ${m===1?'pétalo':'pétalos'} por ${n.toLocaleString('es')} pasos.`:n<1000?'Anotado. A partir de 1.000 pasos gañas pétalos.':'Anotado.');re()},
  't+'(){if(T){T.end+=30000;tick()}},tx:stopT,
  buy(b){const s=b.dataset.s,p=price(s);if(S.pts<p)return;S.pts-=p;S.got[s]=(S.got[s]||0)+1;const v={id:'i'+(++S.n),s,c:bc};S.inv.push(v);const n=S.items.length+1,vi=VIS.find(x=>x[2]===n);plant(v.id);petals();if(vi)toast(`${vi[1]} vén vivir ao teu xardín!`)},
- img:photo,up(){update(1)},iz(){$('#pan').scrollBy({left:-260,behavior:'smooth'})},de(){$('#pan').scrollBy({left:260,behavior:'smooth'})},dl,async send(){try{await navigator.share({files:[new File([blob],'xardin.png',{type:'image/png'})],title:S.name})}catch(e){if(e.name!=='AbortError')toast('Mantén premida a foto para enviala.')}},
+ img:photo,up(){update(1)},dl,async send(){try{await navigator.share({files:[new File([blob],'xardin.png',{type:'image/png'})],title:S.name})}catch(e){if(e.name!=='AbortError')toast('Mantén premida a foto para enviala.')}},
  lnk(){copy(wrap(gCode(),`Mira o meu xardín, «${S.name}»!`),'Copiado. Xa podes pegalo en WhatsApp.')},
  gift(){copy(wrap(enc('R1',{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),s:$('#gs').value,c:0,d:$('#gd').value.trim(),m:$('#gm').value.trim()}),'Tes un agasallo para o teu xardín.'),'Agasallo copiado. Pégao en WhatsApp.')},
  opencode(){openCode($('#cod').value)},demo,bak(){copy(enc('C1',S),'Copia feita. Pégaa nun sitio seguro.')},restore,
@@ -272,7 +271,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='nm'){S.name=t.value.trim()||'O meu xardín';save()}if(t.id==='sky'){S.sky=t.value;save()}if(t.id==='goal'){const n=parseInt(t.value.replace(/\D/g,''));if(n>0&&n<1e5){S.goal=n;save()}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dy){const i=+t.dataset.dy,v=+t.value,o=S.days.indexOf(v);if(o>=0)S.days[o]=S.days[i];S.days[i]=v;save();const s=$('#axustes').scrollTop;settings();$('#axustes').scrollTop=s;toast('Días cambiados.')}if(t.dataset.in){const[i,j,f]=t.dataset.in.split('.'),v=parseFloat(t.value.replace(',','.'));t.value=String(setN(+i,+j,f,Number.isFinite(v)?v:0)).replace('.',',')}});
 // Actualización: ao subir cambios, aumenta VER aquí e os dous ?v= de index.html
-const VER=6;let upT=0;
+const VER=7;let upT=0;
 async function update(man){
  if(!own||!man&&Date.now()-upT<60000)return;upT=Date.now();
  try{const u=location.pathname,m=(await(await fetch(u+'?t='+Date.now(),{cache:'no-store'})).text()).match(/app\.js\?v=(\d+)/),v=m?+m[1]:0;
