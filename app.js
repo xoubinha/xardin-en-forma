@@ -223,7 +223,7 @@ function settings(){const ks=Object.keys(TAB),n=next(),cw=n?n.w:8;
  <h2>Días de adestramento</h2><p>Deixa polo menos un día de descanso entre eles.</p>${ks.map((t,i)=>`<label for="dy${i}">${TAB[t]}</label><select id="dy${i}" data-dy="${i}" style="margin-top:4px">${DN.map((d,j)=>`<option value="${j}" ${S.days[i]===j?'selected':''}>${d}</option>`).join('')}</select>`).join('')}
  <h2>O xardín</h2><label for="nm">Nome</label><input id="nm" maxlength="32" style="margin-top:4px"><label>Lugar</label><button class="b l" data-a="lugar" style="margin-top:4px">${LUG[okL(S.place)][0]}: cambiar</button><label for="sky">Ceo</label><select id="sky" style="margin-top:4px"><option value="auto">Segundo a hora</option><option value="dia">Día</option><option value="solpor">Solpor</option><option value="noite">Noite</option></select>
  <h2>Obxectivo de pasos ao día</h2><input id="goal" inputmode="numeric" aria-label="Obxectivo de pasos">
- <h2>Nova tempada</h2><p>Volve á semana 1 o próximo luns. O xardín, os pétalos e os pesos consérvanse.</p><button class="b l" data-a="sea">Empezar outra tempada</button></div>`;$('#nm').value=S.name;$('#sky').value=S.sky;$('#goal').value=S.goal}
+ <h2>Nova tempada</h2><p>Volve á semana 1 o próximo luns. O xardín, os pétalos e os pesos consérvanse.</p><button class="b l" data-a="sea">Empezar outra tempada</button>${own?`<h2>Actualizar a app</h2><p>Tes a versión ${VER}. Actualízase soa ao abrila, e non perdes nada.</p><button class="b l" data-a="up">Buscar actualización</button>`:''}</div>`;$('#nm').value=S.name;$('#sky').value=S.sky;$('#goal').value=S.goal}
 let rw=1;
 // Este luns se aínda dá tempo (luns a mércores e sen adestrar esta semana); se non, o seguinte
 const repMon=()=>{const n=new Date(),m=mon(n);return dw(n)<3&&!Object.values(S.ses).some(d=>day(d)>=m)?m:add(m,7)};
@@ -248,7 +248,7 @@ const A={
  pasos(){const n=parseInt($('#pasos').value.replace(/\D/g,''))||0;if(!n)return toast('Escribe cantos pasos deches hoxe.');const d=today(),o=S.steps[d],b=pagado(o),g=Math.max(b,pasosPts(n)),m=g-b;S.steps[d]={n:String(n),ok:1,g};if(m)earn(m);save();if(m)petals();toast(m?`+${m} ${m===1?'pétalo':'pétalos'} por ${n.toLocaleString('es')} pasos.`:n<1000?'Anotado. A partir de 1.000 pasos gañas pétalos.':'Anotado.');re()},
  't+'(){if(T){T.end+=30000;tick()}},tx:stopT,
  buy(b){const s=b.dataset.s,p=price(s);if(S.pts<p)return;S.pts-=p;S.got[s]=(S.got[s]||0)+1;const v={id:'i'+(++S.n),s,c:bc};S.inv.push(v);const n=S.items.length+1,vi=VIS.find(x=>x[2]===n);plant(v.id);petals();if(vi)toast(`${vi[1]} vén vivir ao teu xardín!`)},
- img:photo,iz(){$('#pan').scrollBy({left:-260,behavior:'smooth'})},de(){$('#pan').scrollBy({left:260,behavior:'smooth'})},dl,async send(){try{await navigator.share({files:[new File([blob],'xardin.png',{type:'image/png'})],title:S.name})}catch(e){if(e.name!=='AbortError')toast('Mantén premida a foto para enviala.')}},
+ img:photo,up(){update(1)},iz(){$('#pan').scrollBy({left:-260,behavior:'smooth'})},de(){$('#pan').scrollBy({left:260,behavior:'smooth'})},dl,async send(){try{await navigator.share({files:[new File([blob],'xardin.png',{type:'image/png'})],title:S.name})}catch(e){if(e.name!=='AbortError')toast('Mantén premida a foto para enviala.')}},
  lnk(){copy(wrap(gCode(),`Mira o meu xardín, «${S.name}»!`),'Copiado. Xa podes pegalo en WhatsApp.')},
  gift(){copy(wrap(enc('R1',{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),s:$('#gs').value,c:0,d:$('#gd').value.trim(),m:$('#gm').value.trim()}),'Tes un agasallo para o teu xardín.'),'Agasallo copiado. Pégao en WhatsApp.')},
  opencode(){openCode($('#cod').value)},demo,bak(){copy(enc('C1',S),'Copia feita. Pégaa nun sitio seguro.')},restore,
@@ -271,8 +271,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='nm'){S.name=t.value.trim()||'O meu xardín';save()}if(t.id==='sky'){S.sky=t.value;save()}if(t.id==='goal'){const n=parseInt(t.value.replace(/\D/g,''));if(n>0&&n<1e5){S.goal=n;save()}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dy){const i=+t.dataset.dy,v=+t.value,o=S.days.indexOf(v);if(o>=0)S.days[o]=S.days[i];S.days[i]=v;save();const s=$('#axustes').scrollTop;settings();$('#axustes').scrollTop=s;toast('Días cambiados.')}if(t.dataset.in){const[i,j,f]=t.dataset.in.split('.'),v=parseFloat(t.value.replace(',','.'));t.value=String(setN(+i,+j,f,Number.isFinite(v)?v:0)).replace('.',',')}});
+// Actualización: ao subir cambios, aumenta VER aquí e os dous ?v= de index.html
+const VER=6;let upT=0;
+async function update(man){
+ if(!own||!man&&Date.now()-upT<60000)return;upT=Date.now();
+ try{const u=location.pathname,m=(await(await fetch(u+'?t='+Date.now(),{cache:'no-store'})).text()).match(/app\.js\?v=(\d+)/),v=m?+m[1]:0;
+  if(v<=VER){if(man)toast('Xa tes a última versión.');return}
+  if(!man&&(T||D.open||sel||ses||visit||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)))return void(upT=0);
+  let k='';try{k=sessionStorage.getItem('xardin-up')}catch(e){}if(!man&&k===String(v))return;try{sessionStorage.setItem('xardin-up',v)}catch(e){}
+  await fetch(u,{cache:'reload'});location.reload();
+ }catch(e){if(man)toast('Non puiden comprobalo. Mira se tes conexión.')}
+}
 const hash=()=>{const h=location.hash.slice(1);if(h==='exemplo')demo();else if(/^[XRC]1/.test(h)){openCode(h);try{history.replaceState(null,'',location.pathname)}catch(e){}}};
 addEventListener('hashchange',hash);addEventListener('storage',e=>{if(e.key===KEY)sync()});for(const n of['pageshow','focus'])addEventListener(n,sync);for(const n of['pointerdown','keydown'])document.addEventListener(n,sync,true);
-let seen=today();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;sync();if(seen===today())return;seen=today();align();if(!visit&&!D.open&&!ses)show(view)});addEventListener('resize',()=>{if(view==='xardin'&&!scrolled)garden()});
-align();show('xardin');hash();if(!store)toast('Este navegador non deixa gardar: fai unha copia en Axustes.');
+let seen=today();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;sync();update();if(seen===today())return;seen=today();align();if(!visit&&!D.open&&!ses)show(view)});addEventListener('resize',()=>{if(view==='xardin'&&!scrolled)garden()});
+align();show('xardin');hash();update();if(!store)toast('Este navegador non deixa gardar: fai unha copia en Axustes.');
 }
