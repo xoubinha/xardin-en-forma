@@ -38,6 +38,7 @@ main{flex:1;position:relative;min-height:0}
 .night .top h1,.night .top p{color:#fff}.top p{font-weight:600}
 .ic{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;position:relative;flex:none}
 .ic svg{width:26px;height:26px}.ic i{position:absolute;top:-5px;right:-5px;background:var(--sun);border-radius:12px;min-width:24px;height:24px;font:800 14px/24px "Nunito Sans",sans-serif;padding:0 6px;text-align:center}
+.fr{position:absolute;top:44%;width:46px;height:58px;border-radius:16px;background:#ffffffd9;font-weight:800;font-size:28px;line-height:1;color:var(--deep)}
 .foot{position:absolute;left:0;right:0;bottom:14px;display:grid;justify-items:center;padding:0 14px;pointer-events:none}
 .card{pointer-events:auto;background:#fff;border-radius:22px;padding:14px 16px;width:min(100%,560px);box-shadow:0 8px 0 #2c1a4d22}
 .card h2{font-size:21px}.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
@@ -54,6 +55,7 @@ main{flex:1;position:relative;min-height:0}
   <button class="ic" data-a="lugar" aria-label="Cambiar de lugar"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 19l7-11 4.500 7 2.500-3.500L22 19z"/><circle cx="17" cy="6" r="2"/></svg></button>
   <button class="ic" data-a="cesta" aria-label="Cesta de plantas"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linejoin="round"><path d="M3 10h18l-2 10H5zM7 10c0-8 10-8 10 0M9 14v3M15 14v3"/></svg><i id="nb"></i></button>
   <button class="ic" data-a="share" aria-label="Compartir"><svg viewBox="0 0 24 24" fill="none" stroke="#2c1a4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7.500 12 3l4.500 4.500M5 12v8h14v-8"/></svg></button></div>
+ <button class="fr" id="iz" data-a="iz" aria-label="Ver máis á esquerda" style="left:8px" hidden>‹</button><button class="fr" id="de" data-a="de" aria-label="Ver máis á dereita" style="right:8px" hidden>›</button>
  <div class="foot" id="foot"></div>
 </section>
 <style>
@@ -122,6 +124,6 @@ dialog::backdrop{background:#2c1a4dbb}dialog h2{font-size:28px;margin-bottom:8px
 <button data-v="tenda"><svg viewBox="0 0 24 24"><path d="M4 9l1.500-5h13L20 9M4 9c0 4 5 4 5.300 0 .3 4 5.100 4 5.400 0 .3 4 5.300 4 5.300 0M5.500 12v8h13v-8M10 20v-5h4v5"/></svg>Tenda</button>
 <button data-v="axustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.800"/><circle cx="8" cy="17" r="2.800"/></svg>Axustes</button></nav>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
-<script src="art.js"></script>
-<script src="app.js"></script>
+<script src="art.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body></html>

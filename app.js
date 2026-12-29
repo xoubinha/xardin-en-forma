@@ -43,9 +43,16 @@ const today=()=>iso(new Date()),dw=d=>(d.getDay()+6)%7,mon=d=>add(d,-dw(d)),dm=d
 const luns0=()=>{const n=new Date();return iso(dw(n)?add(mon(n),7):n)}; // hoxe se é luns; se non, o seguinte
 const KEY='xardin-v1';let store=true;
 const fresh=()=>({v:1,name:'O meu xardín',pts:15,earn:0,season:1,tab:'S',week:1,log:{},ses:{},steps:{},goal:4000,items:[{id:'i1',s:'lila',c:0,x:1120,y:600,k:1,f:0,w:-9}],inv:[],got:{lila:1},gifts:[],n:1,sky:'auto',place:'ria',start:luns0(),days:[0,2,4]});
-let S=fresh();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)S=Object.assign(fresh(),j)}catch(e){store=false}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){store=false}};
-let view='xardin',sel=null,pop=null,open=null,cat='flor',visit=null,ses=null,T=null,scrolled=false,ac=null;
+let S=fresh(),raw=null;
+const load=()=>{raw=localStorage.getItem(KEY);const j=JSON.parse(raw);if(j&&j.v===1)S=Object.assign(fresh(),j)};
+try{load()}catch(e){store=false}
+const save=()=>{try{daily();raw=JSON.stringify(S);localStorage.setItem(KEY,raw)}catch(e){store=false}};
+// Copia automática: garda como estaba todo antes do primeiro cambio de cada día (últimos 7 días con uso)
+const DIAS='xardin-dias',dias=()=>{try{const l=JSON.parse(localStorage.getItem(DIAS));return Array.isArray(l)?l:[]}catch(e){return[]}};
+const daily=()=>{if(!raw)return;const l=dias(),d=today();if(l.some(x=>x.d===d))return;try{localStorage.setItem(DIAS,JSON.stringify([...l,{d,s:JSON.parse(raw)}].slice(-7)))}catch(e){}};
+// Se a app está aberta en dous sitios á vez, colle sempre o último gardado antes de tocar nada
+const sync=()=>{if(!store||drag)return;try{if(localStorage.getItem(KEY)===raw)return;load()}catch(e){return}if(sel&&!S.items.some(i=>i.id===sel))sel=null;if(!visit&&!D.open)show(view)};
+let view='xardin',sel=null,pop=null,open=null,cat='flor',visit=null,ses=null,T=null,drag=null,scrolled=false,ac=null;
 const key=(t,w,i)=>[S.season,t,w,i].join('.');
 const exDone=(t,w,i)=>!!S.log[key(t,w,i)]?.p;
 const cnt=(t,w)=>EX[t].filter((_,i)=>exDone(t,w,i)).length;
@@ -67,31 +74,34 @@ function garden(keep=true){
  const p=$('#pan'),x=p.scrollLeft,l=visit?visit.items:drawn(S.items),m=visit?visit.m||'dia':mode();
  p.innerHTML=svgOf(l,{mode:m,lugar:visit?visit.l:S.place,live:!visit,sel,pop,vis:true,attr:`role="group" aria-label="Xardín con ${l.length} plantas e adornos"`});pop=null;
  $('#xardin').classList.toggle('night',m==='noite');
- if(!scrolled&&p.clientWidth){p.scrollLeft=(p.scrollWidth-p.clientWidth)*.55;scrolled=true}else if(keep)p.scrollLeft=x;
+ if(!scrolled&&p.clientWidth){let v=.55;try{v=parseFloat(localStorage.getItem('xardin-x')??.55)}catch(e){}p.scrollLeft=(p.scrollWidth-p.clientWidth)*(v>=0&&v<=1?v:.55);scrolled=true}else if(keep)p.scrollLeft=x;
  $('#gname').textContent=visit?visit.name:S.name;
  $('#gsub').textContent=visit?'Estás de visita':`${l.length} ${l.length===1?'planta':'plantas e adornos'}`;
  $('#pil').innerHTML=pr(S.pts);$('#pil').hidden=!!visit;$('#nb').textContent=S.inv.length;$('#nb').hidden=!S.inv.length;document.querySelectorAll('.top .ic').forEach(b=>b.hidden=!!visit);
- foot();
+ foot();arrows();
 }
+function arrows(){const p=$('#pan'),m=p.scrollWidth-p.clientWidth;$('#iz').hidden=p.scrollLeft<12;$('#de').hidden=p.scrollLeft>m-12}
+let sx;$('#pan').addEventListener('scroll',()=>{arrows();clearTimeout(sx);sx=setTimeout(()=>{const p=$('#pan'),m=p.scrollWidth-p.clientWidth;if(!visit&&m>0)try{localStorage.setItem('xardin-x',(p.scrollLeft/m).toFixed(3))}catch(e){}},250)},{passive:true});
+function find(id){const it=S.items.find(i=>i.id===id);if(!it)return;close();sel=id;show('xardin');const p=$('#pan');p.scrollTo({left:it.x*p.scrollWidth/WD-p.clientWidth/2,behavior:'smooth'})}
 function foot(){
  const f=$('#foot');
  if(visit){f.innerHTML=`<div class="card row"><h2 class="g">${visit.demo?'Así pode quedar o teu':'Que bonito!'}</h2><button class="b" data-a="home">Volver ao meu</button></div>`;return}
  const it=S.items.find(i=>i.id===sel);
- if(it){f.innerHTML=`<div class="card"><h2>${SP[it.s][1]}</h2><p>Arrástraa ou toca onde a queres.</p>${it.de?`<p class="nt" style="margin-top:8px">${esc(it.de)}</p>`:''}<div class="tools"><button data-a="k-">Menor</button><button data-a="k+">Maior</button><button data-a="fl">Virar</button><button data-a="inv">Á cesta</button><button class="ok" data-a="ok">Listo</button></div></div>`;return}
+ if(it){f.innerHTML=`<div class="card"><h2>${SP[it.s][1]}</h2><p>Arrástraa ou toca onde a queres.</p>${it.de?`<p class="nt" style="margin-top:8px">${esc(it.de)}</p>`:''}<div class="tools"><button data-a="inv">Á cesta</button><button data-a="k-">Menor</button><button data-a="k+">Maior</button><button data-a="fl">Virar</button><button class="ok" data-a="ok">Listo</button></div></div>`;return}
  const n=next(),c=n&&cnt(n.t,n.w),d=n&&dateOf(n.w,S.days[Object.keys(TAB).indexOf(n.t)]),q=n&&(iso(d)===today()?'Hoxe toca':d<new Date()?'Pendente':DN[dw(d)][0].toUpperCase()+DN[dw(d)].slice(1)+' '+dm(d));
  f.innerHTML=`<div class="card row" style="flex-wrap:nowrap"><div class="g"><p style="line-height:1.25">${n?q:'Oito semanas. Parabéns!'}</p><h2>${n?TAB[n.t]:'Rutina completa!'}</h2>${n?`<p style="line-height:1.25">Semana ${n.w}, ${c} de 5</p>`:''}</div><button class="b" data-a="${n?'go':'axustes'}">${n?(c?'Seguir':'Empezar'):'Nova tempada'}</button></div>`;
 }
 const svg=()=>$('#pan svg'),pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg().getScreenCTM().inverse());return{x:Math.max(40,Math.min(WD-40,p.x)),y:Math.max(450,Math.min(940,p.y))}};
 function moveTo(it,p){it.x=Math.round(p.x);it.y=Math.round(p.y);const g=svg().querySelector('.sel');g?.setAttribute('transform',`translate(${it.x} ${it.y}) scale(${dep(it.y)*it.k*grow(it)})`)}
-let drag=null,justDragged=0;
+let justDragged=0;
 $('#pan').addEventListener('pointerdown',e=>{if(!sel||!e.target.closest('.sel'))return;const it=S.items.find(i=>i.id===sel),p=pt(e);drag={it,dx:it.x-p.x,dy:it.y-p.y,m:0};try{$('#pan').setPointerCapture(e.pointerId)}catch(x){}});
 $('#pan').addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);drag.m=1;moveTo(drag.it,{x:p.x+drag.dx,y:Math.max(450,Math.min(940,p.y+drag.dy))})});
 const drop=()=>{if(!drag)return;if(drag.m){justDragged=Date.now();save();garden()}drag=null};
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 for(const n of['touchstart','touchmove'])$('#pan').addEventListener(n,e=>{if(drag||n==='touchstart'&&sel&&e.target.closest('.sel'))e.preventDefault()},{passive:false});
 $('#pan').addEventListener('click',e=>{if(visit||Date.now()-justDragged<300)return;const g=e.target.closest('.it');
- if(g&&g.dataset.id!==sel&&!sel){sel=g.dataset.id;return garden()}
- if(sel&&!(g&&g.dataset.id===sel)){const it=S.items.find(i=>i.id===sel),p=pt(e);it.x=Math.round(p.x);it.y=Math.round(p.y);save();garden()}});
+ if(g&&g.dataset.id!==sel){sel=g.dataset.id;return garden()}
+ if(sel&&!g){const it=S.items.find(i=>i.id===sel),p=pt(e);it.x=Math.round(p.x);it.y=Math.round(p.y);save();garden()}});
 $('#pan').addEventListener('keydown',e=>{const g=e.target.closest('.it');if(!g||visit)return;const id=g.dataset.id;if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=sel===id?null:id}else{const d={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[e.key];if(!d||sel!==id)return;e.preventDefault();const it=S.items.find(i=>i.id===id);it.x=Math.max(40,Math.min(WD-40,it.x+d[0]));it.y=Math.max(450,Math.min(940,it.y+d[1]));save()}garden();svg().querySelector(`[data-id="${id}"]`)?.focus()});
 function spot(){const p=$('#pan'),r=p.scrollWidth/WD||1,a=p.scrollLeft/r+70,b=(p.scrollLeft+p.clientWidth)/r-70;let best,bd=-1;for(let i=0;i<60;i++){const x=a+Math.random()*Math.max(10,b-a),y=500+Math.random()*250,d=Math.min(400,...S.items.map(o=>Math.hypot(o.x-x,(o.y-y)*1.6)));if(d>bd){bd=d;best={x:Math.round(x),y:Math.round(y)}}}return best}
 function plant(id){const i=S.inv.findIndex(v=>v.id===id);if(i<0)return;const[v]=S.inv.splice(i,1);show('xardin');const it={...v,...spot(),k:v.k||1,f:v.f||0,w:v.w??nSes()};S.items.push(it);sel=pop=it.id;save();close();garden()}
@@ -169,7 +179,7 @@ function buy(s,c=0){bc=c;const a=SP[s],p=price(s),ok=S.pts>=p,cn=a[2];
 // ── Diálogos
 const D=$('#dlg');const dlg=h=>{$('#toast').hidden=true;D.innerHTML=`<button class="x" data-a="close" aria-label="Pechar">×</button>`+h;if(!D.open)D.showModal();D.scrollTop=0};const close=()=>{if(D.open)D.close()};
 D.addEventListener('click',e=>{if(e.target===D)close()});
-const basket=()=>dlg(`<h2>A cesta</h2>${S.inv.length?`<p>Toca unha para plantala.</p><div class="gr" style="margin-top:14px">${S.inv.map(i=>`<button data-plant="${i.id}">${thumb(i.s,i.c)}${SP[i.s][1]}${i.de?`<small>${esc(i.de)}</small>`:''}</button>`).join('')}</div>`:'<p>Está baleira. Aquí quedan as plantas que quites do xardín e os agasallos sen plantar.</p><button class="b" data-a="tenda">Ir á tenda</button>'}`);
+const basket=()=>dlg(`<h2>As túas plantas</h2><h3 style="margin-top:8px">Na cesta</h3>${S.inv.length?`<p>Toca unha para plantala.</p><div class="gr" style="margin-top:10px">${S.inv.map(i=>`<button data-plant="${i.id}">${thumb(i.s,i.c)}${SP[i.s][1]}${i.de?`<small>${esc(i.de)}</small>`:''}</button>`).join('')}</div>`:'<p>Está baleira. Aquí quedan as que quites do xardín e os agasallos sen plantar.</p>'}<h3>No xardín: ${S.items.length}</h3><p>Non ves algunha? Tócaa e lévote onde está.</p><div class="gr" style="margin-top:10px">${[...S.items].sort((x,y)=>KS.indexOf(x.s)-KS.indexOf(y.s)).map(i=>`<button data-find="${i.id}">${thumb(i.s,i.c)}${SP[i.s][1]}</button>`).join('')}</div>`);
 // Códigos: X1 xardín · R1 agasallo · C1 copia completa
 const enc=(p,o)=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return p+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const decode=t=>{const m=String(t).match(/([XRC]1)([\w-]{12,})/);if(!m)return null;try{const s=atob(m[2].replace(/-/g,'+').replace(/_/g,'/'));return{t:m[1],o:JSON.parse(new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0))))}}catch(e){return null}};
@@ -184,7 +194,8 @@ function openCode(t){const d=decode(t);if(!d)return toast('Non atopei ningún c�
  const o=d.o||{};
  if(d.t==='X1'){visit={name:String(o.n||'Un xardín').slice(0,40),m:['dia','solpor','noite'].includes(o.m)?o.m:'dia',l:okL(o.l),items:(Array.isArray(o.i)?o.i:[]).slice(0,600).filter(a=>okItem(a[0],a[1])).map((a,n)=>({id:'v'+n,s:a[0],c:a[1],x:num2(a[2],0,WD,900),y:num2(a[3],430,1000,700),k:num2(a[4],30,250,100)/100,g:1,f:a[5]?1:0}))};sel=null;close();show('xardin')}
  else if(d.t==='R1'){if(!okItem(o.s,o.c))return toast('Este agasallo non se pode abrir.');const id=String(o.id);if(S.gifts.includes(id))return toast('Este agasallo xa o abriches.');S.gifts.push(id);const de=[String(o.m||'').slice(0,160),o.d?'De '+String(o.d).slice(0,40):''].filter(Boolean).join(' · ');const v={id:'i'+(++S.n),s:o.s,c:o.c,de,w:-9};S.inv.push(v);save();petals();garden();dlg(`<h2>Tes un agasallo!</h2><div class="big">${thumb(o.s,o.c)}${SP[o.s][1]}</div>${de?`<p class="nt">${esc(de)}</p>`:''}<button class="b" data-plant="${v.id}" style="width:100%">Plantar</button>`)}
- else{pend=o;dlg(`<h2>Recuperar esta copia?</h2><p>Substitúe o xardín e os pesos que hai agora neste móbil por «${esc(o.name)}», con ${Array.isArray(o.items)?o.items.length:0} plantas.</p><button class="b" data-a="restore">Si, recuperar</button> <button class="b l" data-a="close">Non</button>`)}}
+ else{pend=o;askRestore(`a copia «${esc(o.name)}»`)}}
+const askRestore=t=>dlg(`<h2>Recuperar esta copia?</h2><p>Poñerá ${t}, con ${Array.isArray(pend.items)?pend.items.length:0} plantas e ${+pend.pts||0} pétalos. Agora tes ${S.items.length} plantas e ${S.pts} pétalos.</p><button class="b" data-a="restore" style="width:100%">Si, recuperar</button><button class="b l" data-a="close" style="width:100%">Non</button>`);
 let pend=null,url=null,blob=null;
 function restore(){const o=pend;if(!o||o.v!==1||!Array.isArray(o.items)||!Array.isArray(o.inv))return toast('A copia non é válida.');const f=fresh(),n={...f};for(const k in f)if(typeof o[k]===typeof f[k])n[k]=o[k];n.items=o.items.filter(i=>okItem(i.s,i.c)).map(i=>({...i,id:'i'+String(i.id).replace(/\W/g,'').slice(1),x:num2(i.x,0,WD,900),y:num2(i.y,430,1000,700),k:num2(i.k,.4,2,1)}));
  const f1=v=>num2(+v,0,99999,0),dt=/^\d{4}-\d\d-\d\d$/;n.log={};for(const[k,l]of Object.entries(o.log||{}))if(/^\d+(~\d+)?\.[SIC]\.[1-8]\.[0-4]$/.test(k)&&Array.isArray(l?.s))n.log[k]={s:l.s.slice(0,6).map(x=>({k:f1(x.k),r:f1(x.r),d:x.d?1:0})),at:+l.at||0,...(l.p?{p:1}:{})};
@@ -207,6 +218,7 @@ async function dl(){try{if(own){const a=document.createElement('a');a.href=url;a
 function settings(){const ks=Object.keys(TAB),n=next(),cw=n?n.w:8;
  $('#axustes').innerHTML=`<div class="in aj"><h1>Axustes</h1><div class="nums"><div><b>${nSes()}</b>adestramentos</div><div><b>${Object.values(S.log).filter(l=>l.p).length}</b>exercicios</div><div><b>${S.earn}</b>pétalos gañados</div></div>
  <h2>Copia de seguridade</h2><p>Os datos gárdanse só neste móbil e neste navegador. Para non perdelos, ou para cambiar de móbil, copia este texto e gárdao, por exemplo nun WhatsApp.</p><button class="b" data-a="bak">Copiar datos</button><label for="tx">Pegar unha copia para recuperala</label><textarea id="tx" rows="3"></textarea><button class="b l" data-a="rec">Recuperar datos</button>
+ ${dias().length?`<h2>Volver a un día anterior</h2><p>A app garda soa como estaba todo ao empezar cada día que a usas.</p>${dias().slice().reverse().map(x=>`<button class="b l" data-dia="${esc(x.d)}" style="width:100%">${dm(day(x.d))}: ${x.s?.items?.length||0} plantas, ${+x.s?.pts||0} pétalos</button>`).join('')}`:''}
  <h2>Repetir semana</h2><p>Volve facer unha semana desde cero. Os pesos, os pétalos e o xardín consérvanse, e o calendario móvese.</p><select id="rw" aria-label="Semana que queres repetir">${Array.from({length:8},(_,i)=>`<option value="${i+1}" ${i+1===cw?'selected':''}>Semana ${i+1}${ks.every(t=>cnt(t,i+1)===5)?', feita':ks.some(t=>cnt(t,i+1))?', a medias':''}</option>`).join('')}</select><button class="b l" data-a="rep">Repetir semana</button>
  <h2>Días de adestramento</h2><p>Deixa polo menos un día de descanso entre eles.</p>${ks.map((t,i)=>`<label for="dy${i}">${TAB[t]}</label><select id="dy${i}" data-dy="${i}" style="margin-top:4px">${DN.map((d,j)=>`<option value="${j}" ${S.days[i]===j?'selected':''}>${d}</option>`).join('')}</select>`).join('')}
  <h2>O xardín</h2><label for="nm">Nome</label><input id="nm" maxlength="32" style="margin-top:4px"><label>Lugar</label><button class="b l" data-a="lugar" style="margin-top:4px">${LUG[okL(S.place)][0]}: cambiar</button><label for="sky">Ceo</label><select id="sky" style="margin-top:4px"><option value="auto">Segundo a hora</option><option value="dia">Día</option><option value="solpor">Solpor</option><option value="noite">Noite</option></select>
@@ -231,12 +243,12 @@ const A={
  home(){visit=null;close();show('xardin')},tenda(){close();show('tenda')},cesta:basket,share,lugar:places,axustes(){if(!visit){close();show('axustes');$('#axustes').scrollTop=0}},sem(){ses=null;train();$('#adestrar').scrollTop=0},close,
  ok(){sel=null;garden()},
  'k-'(){const i=S.items.find(i=>i.id===sel);i.k=Math.max(.6,Math.round((i.k-.15)*100)/100);save();garden()},'k+'(){const i=S.items.find(i=>i.id===sel);i.k=Math.min(1.6,Math.round((i.k+.15)*100)/100);save();garden()},
- fl(){const i=S.items.find(i=>i.id===sel);i.f=i.f?0:1;save();garden()},inv(){const n=S.items.findIndex(i=>i.id===sel);S.inv.push(...S.items.splice(n,1));sel=null;save();garden();toast('Gardada na cesta.')},
+ fl(){const i=S.items.find(i=>i.id===sel);i.f=i.f?0:1;save();garden()},inv(){const n=S.items.findIndex(i=>i.id===sel);S.inv.push(...S.items.splice(n,1));sel=null;save();garden();toast('Gardada na cesta. Desde alí podes volver plantala.')},
  'w-'(){S.week--;open=null;save();re()},'w+'(){S.week++;open=null;save();re()},
  pasos(){const n=parseInt($('#pasos').value.replace(/\D/g,''))||0;if(!n)return toast('Escribe cantos pasos deches hoxe.');const d=today(),o=S.steps[d],b=pagado(o),g=Math.max(b,pasosPts(n)),m=g-b;S.steps[d]={n:String(n),ok:1,g};if(m)earn(m);save();if(m)petals();toast(m?`+${m} ${m===1?'pétalo':'pétalos'} por ${n.toLocaleString('es')} pasos.`:n<1000?'Anotado. A partir de 1.000 pasos gañas pétalos.':'Anotado.');re()},
  't+'(){if(T){T.end+=30000;tick()}},tx:stopT,
  buy(b){const s=b.dataset.s,p=price(s);if(S.pts<p)return;S.pts-=p;S.got[s]=(S.got[s]||0)+1;const v={id:'i'+(++S.n),s,c:bc};S.inv.push(v);const n=S.items.length+1,vi=VIS.find(x=>x[2]===n);plant(v.id);petals();if(vi)toast(`${vi[1]} vén vivir ao teu xardín!`)},
- img:photo,dl,async send(){try{await navigator.share({files:[new File([blob],'xardin.png',{type:'image/png'})],title:S.name})}catch(e){if(e.name!=='AbortError')toast('Mantén premida a foto para enviala.')}},
+ img:photo,iz(){$('#pan').scrollBy({left:-260,behavior:'smooth'})},de(){$('#pan').scrollBy({left:260,behavior:'smooth'})},dl,async send(){try{await navigator.share({files:[new File([blob],'xardin.png',{type:'image/png'})],title:S.name})}catch(e){if(e.name!=='AbortError')toast('Mantén premida a foto para enviala.')}},
  lnk(){copy(wrap(gCode(),`Mira o meu xardín, «${S.name}»!`),'Copiado. Xa podes pegalo en WhatsApp.')},
  gift(){copy(wrap(enc('R1',{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),s:$('#gs').value,c:0,d:$('#gd').value.trim(),m:$('#gm').value.trim()}),'Tes un agasallo para o teu xardín.'),'Agasallo copiado. Pégao en WhatsApp.')},
  opencode(){openCode($('#cod').value)},demo,bak(){copy(enc('C1',S),'Copia feita. Pégaa nun sitio seguro.')},restore,
@@ -253,12 +265,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.hold)startT(+d.hold,'Aguanta aí!',1);
  else if(d.cat){cat=d.cat;shop();$('#tenda').scrollTop=0}
  else if(d.buy)buy(d.buy);else if(d.col){const[s,c]=d.col.split('.');buy(s,+c)}
- else if(d.plant)plant(d.plant);
+ else if(d.plant)plant(d.plant);else if(d.find)find(d.find);
+ else if(d.dia){const x=dias().find(x=>x.d===d.dia);if(x){pend=x.s;askRestore(`como estaba ao empezar o ${dm(day(x.d))}`)}}
  else if(d.lug){S.place=okL(d.lug);save();close();show('xardin');toast(LUG[S.place][0])}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='nm'){S.name=t.value.trim()||'O meu xardín';save()}if(t.id==='sky'){S.sky=t.value;save()}if(t.id==='goal'){const n=parseInt(t.value.replace(/\D/g,''));if(n>0&&n<1e5){S.goal=n;save()}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dy){const i=+t.dataset.dy,v=+t.value,o=S.days.indexOf(v);if(o>=0)S.days[o]=S.days[i];S.days[i]=v;save();const s=$('#axustes').scrollTop;settings();$('#axustes').scrollTop=s;toast('Días cambiados.')}if(t.dataset.in){const[i,j,f]=t.dataset.in.split('.'),v=parseFloat(t.value.replace(',','.'));t.value=String(setN(+i,+j,f,Number.isFinite(v)?v:0)).replace('.',',')}});
 const hash=()=>{const h=location.hash.slice(1);if(h==='exemplo')demo();else if(/^[XRC]1/.test(h)){openCode(h);try{history.replaceState(null,'',location.pathname)}catch(e){}}};
-addEventListener('hashchange',hash);let seen=today();document.addEventListener('visibilitychange',()=>{if(document.hidden||seen===today())return;seen=today();align();if(!visit&&!D.open&&!ses)show(view)});addEventListener('resize',()=>{if(view==='xardin'&&!scrolled)garden()});
+addEventListener('hashchange',hash);addEventListener('storage',e=>{if(e.key===KEY)sync()});for(const n of['pageshow','focus'])addEventListener(n,sync);for(const n of['pointerdown','keydown'])document.addEventListener(n,sync,true);
+let seen=today();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;sync();if(seen===today())return;seen=today();align();if(!visit&&!D.open&&!ses)show(view)});addEventListener('resize',()=>{if(view==='xardin'&&!scrolled)garden()});
 align();show('xardin');hash();if(!store)toast('Este navegador non deixa gardar: fai unha copia en Axustes.');
 }

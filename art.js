@@ -174,7 +174,7 @@ function scene(items,o={}){
  if(!nt)h+=[[240,110,1.2],[760,86,.9],[1520,130,1.3]].map(([x,y,s])=>T(x,y,s,E(0,0,80,17,'#ffffffb0')+C(-26,-14,24,'#ffffffb0')+C(14,-22,32,'#ffffffb0'))).join('');
  h+=dim(L[3](q,id));
  const vis=o.vis?VIS.filter(v=>items.length>=v[2]):[];
- const L0=items.map(i=>({y:i.y,h:it(i)}));
+ const L0=items.map(i=>({y:o.sel===i.id?9999:i.y,h:it(i)}));
  [['ourizo',330,900],['coello',1330,640],['gato',1120,880],['raposo',1580,760],['paporrubio',520,700]].forEach(([n,x,y])=>{const v=vis.find(v=>v[0]===n);if(v)L0.push({y,h:`<g transform="translate(${x} ${y}) scale(${N(dep(y)*12)/10})"><ellipse cx="0" cy="2" rx="26" ry="6" fill="#1f4a3744"/><g class="hop">${dim(v[3])}</g></g>`})});
  function it(i){const s=dep(i.y)*(i.k||1)*(i.g||1),on=o.sel===i.id,a=SP[i.s];return`<g class="it${on?' sel':''}" data-id="${i.id}" ${o.live?`tabindex="0" role="button" aria-label="${a[1]}"`:''} transform="translate(${N(i.x)} ${N(i.y)}) scale(${N(s*100)/100})">${on?'<ellipse rx="72" ry="24" fill="#fff" fill-opacity=".55" stroke="#ffce3a" stroke-width="5" stroke-dasharray="12 8"/>':'<ellipse class="ring" rx="60" ry="20" fill="none" stroke="#fff" stroke-width="5" opacity="0"/>'}<ellipse cx="6" cy="1" rx="${a[0]==='especial'?112:a[0]==='arbore'?60:36}" ry="${a[0]==='especial'?20:a[0]==='arbore'?15:9}" fill="#1f4a37" fill-opacity=".25"/><g ${o.pop===i.id?'class="pop"':''}><use href="#${id+i.s}-${i.c}"${i.f?' transform="scale(-1 1)"':''}/></g></g>`}
  h+=L0.sort((a,b)=>a.y-b.y).map(x=>x.h).join('');
